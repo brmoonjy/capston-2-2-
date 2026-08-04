@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart River Dashboard</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>💧 Smart River</h2>
+            <p>River Monitoring</p>
+        </div>
+
+        <nav>
+
+            <a href="#" class="active">🏠 Dashboard</a>
+
+            <a href="#">📊 통계</a>
+
+            <a href="#">📋 최근 기록</a>
+
+            <a href="#">⚙ 설정</a>
+
+            <a href="#" id="adminMenu">👨‍💼 관리자</a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <p>깨끗한 하천,<br>우리의 미래</p>
+
+        </div>
+
+    </aside>
+
+    <!-- 메인 -->
+    <main class="main-content">
+
+        <!-- 상단 -->
+        <header class="topbar">
+
+            <div>
+
+                <h1>스마트 하천 오염 분석 시스템</h1>
+
+                <span>실시간 환경 모니터링 대시보드</span>
+
+            </div>
+
+            <div class="date" id="currentDate"></div>
+
+        </header>
+
+        <!-- 카드 -->
+        <section class="cards">
+
+            <div class="card">
+
+                <h3>💧 현재 오염도</h3>
+
+                <p id="pollutionValue">72점</p>
+
+                <span class="warning">주의</span>
+
+            </div>
+
+            <div class="card">
+
+                <h3>🌡 현재 pH</h3>
+
+                <p id="phValue">6.8</p>
+
+                <span class="normal">정상</span>
+
+            </div>
+
+            <div class="card">
+
+                <h3>🧪 암모니아</h3>
+
+                <p id="ammoniaValue">0.2ppm</p>
+
+                <span class="normal">정상</span>
+
+            </div>
+
+            <div class="card">
+
+                <h3>🕒 측정시간</h3>
+
+                <p id="timeValue">14:30</p>
+
+                <span>최근 측정</span>
+
+            </div>
+
+        </section>
+
+        <!-- 그래프 -->
+        <section class="charts">
+
+            <div class="chart-card">
+
+                <h3>📈 오염도 변화</h3>
+
+                <canvas id="pollutionChart"></canvas>
+
+            </div>
+
+            <div class="chart-card">
+
+                <h3>🥧 쓰레기 종류 비율</h3>
+
+                <canvas id="trashChart"></canvas>
+
+            </div>
+
+        </section>
+                <!-- 최근 탐지 기록 -->
+        <section class="table-section">
+
+            <div class="table-card">
+
+                <div class="table-header">
+                    <h3>📋 최근 탐지 기록</h3>
+                    <button class="refresh-btn">새로고침</button>
+                </div>
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>시간</th>
+                            <th>위치</th>
+                            <th>플라스틱</th>
+                            <th>캔</th>
+                            <th>종이</th>
+                            <th>pH</th>
+                            <th>NH₃</th>
+                            <th>오염도</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="tableBody">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+        <!-- 관리자 페이지 -->
+
+<section class="admin-section">
+
+    <div class="admin-card">
+
+        <h2>👨‍💼 관리자 페이지</h2>
+
+        <div class="river-list">
+
+            <div class="river-item active-river">
+                충북대 A
+            </div>
+
+            <div class="river-item">
+                충북대 B
+            </div>
+
+            <div class="river-item">
+                충북대 C
+            </div>
+
+        </div>
+
+        <div class="admin-info">
+
+            <div class="info-box">
+
+                <h3>현재 오염도</h3>
+
+                <p id="adminPollution">72점</p>
+
+            </div>
+
+            <div class="info-box">
+
+                <h3>현재 pH</h3>
+
+                <p id="adminPh">6.8</p>
+
+            </div>
+
+            <div class="info-box">
+
+                <h3>암모니아</h3>
+
+                <p id="adminAmmonia">0.2 ppm</p>
+
+            </div>
+
+            <div class="info-box">
+
+                <h3>측정시간</h3>
+
+                <p id="adminTime">14:30</p>
+
+            </div>
+
+        </div>
+
+        <div class="admin-buttons">
+
+            <button id="refreshAdmin">
+
+                🔄 데이터 새로고침
+
+            </button>
+
+            <button id="downloadCSV">
+
+                📄 CSV 다운로드
+
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+    </main>
+
+</div>
+
+<script type="module" src="script.js"></script>
+
+</body>
+</html>
