@@ -1,12 +1,22 @@
+// ========================================
 // Firebase SDK
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+// ========================================
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
 
 import {
     getFirestore,
     collection,
     onSnapshot,
     query
-} from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+}
+from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+
+
+// ========================================
+// Firebase 설정
+// ========================================
 
 const firebaseConfig = {
     apiKey: "AIzaSyCzjnxqE6jrVgIayQmkuBCiRA_yQ1jB1Iw",
@@ -17,30 +27,67 @@ const firebaseConfig = {
     appId: "1:766494417291:web:d43f8d1a405c6d6f6a0f8e"
 };
 
+
+// ========================================
+// Firebase 초기화
+// ========================================
+
 const app = initializeApp(firebaseConfig);
+
 const db = getFirestore(app);
 
-const riverCollection = collection(db, "riverData");
 
-export function subscribeRiverData(callback){
+// ========================================
+// Firestore riverData 컬렉션
+// ========================================
+
+const riverCollection = collection(
+    db,
+    "riverData"
+);
+
+
+// ========================================
+// riverData 실시간 구독
+// ========================================
+
+export function subscribeRiverData(callback) {
 
     const q = query(riverCollection);
 
-    onSnapshot(q,(snapshot)=>{
+    const unsubscribe = onSnapshot(
+        q,
 
-        const riverData = [];
+        (snapshot) => {
 
-        snapshot.forEach(doc=>{
+            const dataList = [];
 
-            riverData.push({
-                id:doc.id,
-                ...doc.data()
+            snapshot.forEach((doc) => {
+
+                dataList.push({
+                    id: doc.id,
+                    ...doc.data()
+                });
+
             });
 
-        });
+            console.log(
+                "Firestore riverData:",
+                dataList
+            );
 
-        callback(riverData);
+            callback(dataList);
+        },
 
-    });
+        (error) => {
 
+            console.error(
+                "Firestore 데이터 읽기 오류:",
+                error
+            );
+
+        }
+    );
+
+    return unsubscribe;
 }

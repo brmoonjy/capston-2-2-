@@ -23,46 +23,65 @@ function toNumber(value) {
     return Number.isFinite(number) ? number : 0;
 }
 
-
-// ========================================
-// 오염도 계산
-// ========================================
-
 function calculatePollution(data) {
 
-    let score = 0;
-
-    const plastic = toNumber(data.plastic);
-    const can = toNumber(data.can);
-    const paper = toNumber(data.paper);
-    const ph = toNumber(data.ph);
-    const ammonia = toNumber(data.ammonia);
-
-    // 쓰레기 점수
-    score += plastic * 3;
-    score += can * 2;
-    score += paper;
+    // Firebase에 저장된 쓰레기 점수 사용
+    const trashScore =
+    toNumber(data.paper) * 1 +
+    toNumber(data.metal) * 2 +
+    toNumber(data.plastic) * 4 +
+    toNumber(data.glass) * 4 +
+    toNumber(data.other) * 5;
 
     // pH 점수
-    if (ph < 6.5) {
+    let phScore = 0;
 
-        score += 20;
+    if (data.ph !== undefined && data.ph !== null) {
 
-    } else if (ph < 7) {
+        const ph = toNumber(data.ph);
 
-        score += 10;
+        if (ph < 6.0 || ph > 9.0) {
+            phScore = 20;
+        }
+        else if (ph < 6.5 || ph > 8.5) {
+            phScore = 10;
+        }
     }
 
     // 암모니아 점수
-    score += ammonia * 40;
+    let ammoniaScore = 0;
 
-    // 최소 0점, 최대 100점
+    if (
+        data.ammonia !== undefined &&
+        data.ammonia !== null
+    ) {
+
+        const ammonia = toNumber(data.ammonia);
+
+        if (ammonia >= 1.0) {
+            ammoniaScore = 20;
+        }
+        else if (ammonia >= 0.5) {
+            ammoniaScore = 15;
+        }
+        else if (ammonia >= 0.2) {
+            ammoniaScore = 10;
+        }
+        else if (ammonia > 0) {
+            ammoniaScore = 5;
+        }
+    }
+
+    const finalScore =
+        trashScore +
+        phScore +
+        ammoniaScore;
+
     return Math.max(
         0,
-        Math.min(Math.round(score), 100)
+        Math.min(Math.round(finalScore), 100)
     );
 }
-
 
 // ========================================
 // 데이터 정렬
@@ -70,30 +89,75 @@ function calculatePollution(data) {
 
 function getTimestamp(data) {
 
-    // Firestore Timestamp가 있는 경우
+    if (
+        data.timestamp &&
+        typeof data.timestamp.toMillis === "function"
+    ) {
+        return data.timestamp.toMillis();
+    }
+
     if (
         data.createdAt &&
         typeof data.createdAt.toMillis === "function"
     ) {
-
         return data.createdAt.toMillis();
     }
 
-    // timestamp가 숫자로 들어온 경우
     if (Number.isFinite(Number(data.timestamp))) {
-
         return Number(data.timestamp);
     }
 
-    // 날짜 문자열이 들어온 경우
     const parsedTime = Date.parse(data.time);
 
     if (!Number.isNaN(parsedTime)) {
-
         return parsedTime;
     }
 
     return 0;
+}
+
+function formatTime(data) {
+
+    if (
+        data.timestamp &&
+        typeof data.timestamp.toDate === "function"
+    ) {
+        return data.timestamp
+            .toDate()
+            .toLocaleString("ko-KR");
+    }
+
+    if (
+        data.createdAt &&
+        typeof data.createdAt.toDate === "function"
+    ) {
+        return data.createdAt
+            .toDate()
+            .toLocaleString("ko-KR");
+    }
+
+    function formatTime(data) {
+
+    if (
+        data.timestamp &&
+        typeof data.timestamp.toDate === "function"
+    ) {
+        return data.timestamp
+            .toDate()
+            .toLocaleString("ko-KR");
+    }
+
+    if (
+        data.createdAt &&
+        typeof data.createdAt.toDate === "function"
+    ) {
+        return data.createdAt
+            .toDate()
+            .toLocaleString("ko-KR");
+    }
+
+    return data.time ?? "-";
+}
 }
 
 
@@ -223,7 +287,7 @@ function updateCards(latest) {
     document.getElementById(
         "timeValue"
     ).textContent =
-        latest.time ?? "-";
+        formatTime(latest)
 
     updatePollutionStatus(pollutionScore);
 }
@@ -302,10 +366,10 @@ function updateTable(dataList) {
                 document.createElement("tr");
 
             row.innerHTML = `
-                <td>${escapeHTML(data.time)}</td>
+                <td>${escapeHTML(formatTime(data))}</td>
                 <td>${escapeHTML(data.location)}</td>
                 <td>${toNumber(data.plastic)}</td>
-                <td>${toNumber(data.can)}</td>
+                <td>${toNumber(data.metal)}</td>
                 <td>${toNumber(data.paper)}</td>
                 <td>${escapeHTML(data.ph)}</td>
                 <td>${escapeHTML(data.ammonia)}</td>
@@ -344,8 +408,8 @@ function updatePollutionChart(dataList) {
         data: {
 
             labels: dataList.map(data =>
-                data.time ?? "-"
-            ),
+    formatTime(data)
+),
 
             datasets: [{
 
@@ -437,12 +501,12 @@ function updateTrashChart(dataList) {
             0
         );
 
-    const totalCan =
-        dataList.reduce(
-            (sum, data) =>
-                sum + toNumber(data.can),
-            0
-        );
+    const totalMetal =
+    dataList.reduce(
+        (sum, data) =>
+            sum + toNumber(data.metal),
+        0
+    );
 
     const totalPaper =
         dataList.reduce(
@@ -450,6 +514,21 @@ function updateTrashChart(dataList) {
                 sum + toNumber(data.paper),
             0
         );
+
+    const totalGlass =
+    dataList.reduce(
+        (sum, data) =>
+            sum + toNumber(data.glass),
+        0
+    );
+
+const totalOther =
+    dataList.reduce(
+        (sum, data) =>
+            sum + toNumber(data.other),
+        0
+    );
+
 
     // 기존 그래프가 있으면 삭제
     if (trashChart) {
@@ -464,24 +543,30 @@ function updateTrashChart(dataList) {
         data: {
 
             labels: [
-                "플라스틱",
-                "캔",
-                "종이"
-            ],
+    "플라스틱",
+    "금속",
+    "종이",
+    "유리",
+    "기타"
+],
 
             datasets: [{
 
-                data: [
-                    totalPlastic,
-                    totalCan,
-                    totalPaper
-                ],
+               data: [
+    totalPlastic,
+    totalMetal,
+    totalPaper,
+    totalGlass,
+    totalOther
+],
 
                 backgroundColor: [
-                    "#4A90E2",
-                    "#7EC8E3",
-                    "#A5D8FF"
-                ],
+    "#4A90E2",
+    "#7EC8E3",
+    "#A5D8FF",
+    "#90CAF9",
+    "#B0BEC5"
+],
 
                 borderWidth: 0
             }]
@@ -593,53 +678,15 @@ function showEmptyState() {
     const tableBody =
         document.getElementById("tableBody");
 
-    tableBody.innerHTML = `
-        <tr>
-            <td colspan="8">
-                저장된 측정 데이터가 없습니다.
-            </td>
-        </tr>
-    `;
-}
-
-
-// ========================================
-// 새로고침 버튼
-// ========================================
-
-const refreshButton =
-    document.querySelector(".refresh-btn");
-
-if (refreshButton) {
-
-    refreshButton.addEventListener(
-        "click",
-        () => location.reload()
-    );
-}
-
-
-const refreshAdminButton =
-    document.getElementById("refreshAdmin");
-
-if (refreshAdminButton) {
-
-    refreshAdminButton.addEventListener(
-        "click",
-        () => location.reload()
-    );
-}
-
-
-// ========================================
-// CSV 다운로드
-// ========================================
-
-function escapeCSV(value) {
-
-    const text = String(value ?? "");
-
-    return `"${text.replaceAll('"', '""')}"`;
+    if (tableBody) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="8">
+                    저장된 측정 데이터가 없습니다.
+                </td>
+            </tr>
+        `;
+    }
 }
 
 
@@ -656,7 +703,7 @@ function downloadCSV() {
         "시간",
         "위치",
         "플라스틱",
-        "캔",
+        "금속",
         "종이",
         "pH",
         "암모니아",
@@ -665,13 +712,13 @@ function downloadCSV() {
 
     const rows = riverData.map(data => [
 
-        data.time ?? "",
+        formatTime(data),
 
         data.location ?? "",
 
         toNumber(data.plastic),
 
-        toNumber(data.can),
+        toNumber(data.metal),
 
         toNumber(data.paper),
 
