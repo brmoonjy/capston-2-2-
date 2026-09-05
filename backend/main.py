@@ -1,3 +1,4 @@
+from pydantic import BaseModel
 from fastapi import FastAPI, UploadFile, File
 from ultralytics import YOLO
 
@@ -9,6 +10,38 @@ from firebase_admin import credentials, firestore
 
 
 app = FastAPI()
+
+class SensorData(BaseModel):
+    ph: float
+    ammonia: float
+
+@app.post("/sensor")
+def receive_sensor(data: SensorData):
+
+    # 받은 센서값 출력
+    print("pH:", data.ph)
+    print("암모니아:", data.ammonia)
+
+    # Firestore 저장
+    db.collection("riverData").add({
+    "paper": paper,
+    "metal": metal,
+    "plastic": plastic,
+    "glass": glass,
+    "other": other,
+
+    "ammonia": ammonia_value,
+    "ph": ph_value,
+    "location": "충북대 A",
+
+    "timestamp": firestore.SERVER_TIMESTAMP
+})
+
+    return {
+        "message": "sensor data received",
+        "ph": data.ph,
+        "ammonia": data.ammonia
+    }
 
 
 # =========================
@@ -124,21 +157,20 @@ async def detect(file: UploadFile = File(...)):
     # -------------------------
 
     db.collection("riverData").add({
+    "paper": paper,
+    "metal": metal,
+    "plastic": plastic,
+    "glass": glass,
+    "other": other,
 
-    "glass": trash_count["glass"],
-    "metal": trash_count["metal"],
-    "other": trash_count["other"],
-    "paper": trash_count["paper"],
-    "plastic": trash_count["plastic"],
+    "ammonia": ammonia_value,
+    "ph": ph_value,
+    "location": "충북대 A",
 
-    "total_count": sum(trash_count.values()),
-
-    # 개수 × 가중치 합
+    "total_count": total_count,
     "trash_score": trash_score,
-
     "timestamp": firestore.SERVER_TIMESTAMP
 })
-
 
     # -------------------------
     # 결과 반환

@@ -1,12 +1,15 @@
 // firebase.js에서 실시간 데이터 구독 함수 가져오기
-import { subscribeRiverData } from "./firebase.js";
-
+import {
+    subscribeRiverData,
+    subscribeSensorData
+} from "./firebase.js";
 
 // ========================================
 // 전역 변수
 // ========================================
 
 let riverData = [];
+let sensorData = [];
 
 let pollutionChart = null;
 let trashChart = null;
@@ -25,18 +28,26 @@ function toNumber(value) {
 
 function calculatePollution(data) {
 
-    // Firebase에 저장된 쓰레기 점수 사용
+    // =========================
+    // 1. 쓰레기 점수
+    // =========================
     const trashScore =
-    toNumber(data.paper) * 1 +
-    toNumber(data.metal) * 2 +
-    toNumber(data.plastic) * 4 +
-    toNumber(data.glass) * 4 +
-    toNumber(data.other) * 5;
+        toNumber(data.paper) * 1 +
+        toNumber(data.metal) * 2 +
+        toNumber(data.plastic) * 4 +
+        toNumber(data.glass) * 4 +
+        toNumber(data.other) * 5;
 
-    // pH 점수
+
+    // =========================
+    // 2. pH 점수
+    // =========================
     let phScore = 0;
 
-    if (data.ph !== undefined && data.ph !== null) {
+    if (
+        data.ph !== undefined &&
+        data.ph !== null
+    ) {
 
         const ph = toNumber(data.ph);
 
@@ -48,7 +59,10 @@ function calculatePollution(data) {
         }
     }
 
-    // 암모니아 점수
+
+    // =========================
+    // 3. 암모니아 점수
+    // =========================
     let ammoniaScore = 0;
 
     if (
@@ -56,22 +70,24 @@ function calculatePollution(data) {
         data.ammonia !== null
     ) {
 
-        const ammonia = toNumber(data.ammonia);
+        const ammonia =
+            toNumber(data.ammonia);
 
         if (ammonia >= 1.0) {
             ammoniaScore = 20;
         }
         else if (ammonia >= 0.5) {
-            ammoniaScore = 15;
-        }
-        else if (ammonia >= 0.2) {
             ammoniaScore = 10;
         }
-        else if (ammonia > 0) {
+        else if (ammonia >= 0.2) {
             ammoniaScore = 5;
         }
     }
 
+
+    // =========================
+    // 4. 최종 오염도
+    // =========================
     const finalScore =
         trashScore +
         phScore +
@@ -79,7 +95,10 @@ function calculatePollution(data) {
 
     return Math.max(
         0,
-        Math.min(Math.round(finalScore), 100)
+        Math.min(
+            Math.round(finalScore),
+            100
+        )
     );
 }
 
@@ -115,6 +134,51 @@ function getTimestamp(data) {
 
     return 0;
 }
+
+function findClosestSensorData(riverItem) {
+
+    if (sensorData.length === 0) {
+        return null;
+    }
+
+    const riverTime = getTimestamp(riverItem);
+
+    if (riverTime === 0) {
+        return null;
+    }
+
+    let closestSensor = null;
+    let smallestDifference = Infinity;
+
+    sensorData.forEach(sensor => {
+
+        const sensorTime = getTimestamp(sensor);
+
+        if (sensorTime === 0) {
+            return;
+        }
+
+        const difference =
+            Math.abs(riverTime - sensorTime);
+
+        if (difference < smallestDifference) {
+
+            smallestDifference = difference;
+            closestSensor = sensor;
+        }
+    });
+
+    // 너무 멀리 떨어진 센서값은 연결하지 않음
+    // 현재는 60초
+    const MAX_TIME_DIFFERENCE = 60 * 1000;
+
+    if (smallestDifference > MAX_TIME_DIFFERENCE) {
+        return null;
+    }
+
+    return closestSensor;
+}
+
 
 function formatTime(data) {
 
@@ -237,16 +301,15 @@ function updatePollutionStatus(score) {
         document.querySelector("#pollutionValue + span");
 
     if (!pollutionStatus) {
-
         return;
     }
 
-    if (score >= 80) {
+    if (score >= 31) {
 
         pollutionStatus.textContent = "위험";
         pollutionStatus.className = "danger";
 
-    } else if (score >= 50) {
+    } else if (score >= 11) {
 
         pollutionStatus.textContent = "주의";
         pollutionStatus.className = "warning";
@@ -257,41 +320,68 @@ function updatePollutionStatus(score) {
         pollutionStatus.className = "normal";
     }
 }
-
-
 // ========================================
 // 상단 카드 업데이트
 // ========================================
 
 function updateCards(latest) {
 
+    console.log("updateCards 받은 값:", latest);
+    console.log("pH:", latest.ph);
+    console.log("암모니아:", latest.ammonia);
+
     const pollutionScore =
         calculatePollution(latest);
 
-    document.getElementById(
-        "pollutionValue"
-    ).textContent = `${pollutionScore}점`;
+    const pollutionValue =
+        document.getElementById("pollutionValue");
 
-    document.getElementById(
-        "phValue"
-    ).textContent =
-        latest.ph ?? "-";
+    const phValue =
+        document.getElementById("phValue");
 
-    document.getElementById(
-        "ammoniaValue"
-    ).textContent =
-        latest.ammonia !== undefined
-            ? `${latest.ammonia} ppm`
-            : "-";
+    const ammoniaValue =
+        document.getElementById("ammoniaValue");
 
-    document.getElementById(
-        "timeValue"
-    ).textContent =
-        formatTime(latest)
+    const timeValue =
+        document.getElementById("timeValue");
+
+
+    if (pollutionValue) {
+        pollutionValue.textContent =
+            `${pollutionScore}점`;
+    }
+
+    if (phValue) {
+        phValue.textContent =
+            latest.ph !== undefined
+                ? latest.ph
+                : "-";
+    }
+
+    if (ammoniaValue) {
+        ammoniaValue.textContent =
+            latest.ammonia !== undefined
+                ? `${latest.ammonia} ppm`
+                : "-";
+    }
+
+    if (timeValue) {
+        timeValue.textContent =
+            formatTime(latest);
+    }
+
+    console.log(
+    "화면 pH:",
+    document.getElementById("phValue")?.textContent
+);
+
+console.log(
+    "화면 암모니아:",
+    document.getElementById("ammoniaValue")?.textContent
+);
 
     updatePollutionStatus(pollutionScore);
 }
-
 
 // ========================================
 // 관리자 페이지 업데이트
@@ -351,16 +441,25 @@ function updateTable(dataList) {
         document.getElementById("tableBody");
 
     if (!tableBody) {
-
         return;
     }
 
     tableBody.innerHTML = "";
 
-    // 최근 데이터가 위에 표시되도록 역순 출력
     [...dataList]
         .reverse()
         .forEach(data => {
+
+            // riverData와 시간상 가장 가까운 sensorData 찾기
+            const matchedSensor =
+                findClosestSensorData(data);
+
+            const mergedData = {
+                ...data,
+
+                ph: matchedSensor?.ph,
+                ammonia: matchedSensor?.ammonia
+            };
 
             const row =
                 document.createElement("tr");
@@ -371,15 +470,14 @@ function updateTable(dataList) {
                 <td>${toNumber(data.plastic)}</td>
                 <td>${toNumber(data.metal)}</td>
                 <td>${toNumber(data.paper)}</td>
-                <td>${escapeHTML(data.ph)}</td>
-                <td>${escapeHTML(data.ammonia)}</td>
-                <td>${calculatePollution(data)}</td>
+                <td>${escapeHTML(mergedData.ph)}</td>
+                <td>${escapeHTML(mergedData.ammonia)}</td>
+                <td>${calculatePollution(mergedData)}</td>
             `;
 
             tableBody.appendChild(row);
         });
 }
-
 
 // ========================================
 // 오염도 변화 그래프
@@ -616,13 +714,34 @@ function updateDashboard(dataList) {
     }
 
     riverData = sortRiverData(dataList);
+const latestRiver =
+    riverData[riverData.length - 1];
 
-    const latest =
-        riverData[riverData.length - 1];
+const latestSensor =
+    sensorData.length > 0
+        ? sensorData[sensorData.length - 1]
+        : {};
 
-    updateCards(latest);
+const latest = {
+    ...latestRiver,
+    ph: latestSensor.ph,
+    ammonia: latestSensor.ammonia,
+    timestamp: latestSensor.timestamp
+};
 
-    updateAdminPage(latest);
+console.log("최종 최신 데이터:", latest);
+
+updateCards(latest);
+updateAdminPage(latest);
+
+console.log(
+    "합쳐진 최신 데이터:",
+    latest
+);
+
+// 여기 중요
+updateCards(latest);
+updateAdminPage(latest);
 
     updateTable(riverData);
 
@@ -792,4 +911,18 @@ if (downloadCSVButton) {
 subscribeRiverData(dataList => {
 
     updateDashboard(dataList);
+});
+
+subscribeSensorData(dataList => {
+
+    sensorData = sortRiverData(dataList);
+
+    console.log(
+        "센서 데이터 업데이트:",
+        sensorData
+    );
+
+    if (riverData.length > 0) {
+        updateDashboard(riverData);
+    }
 });

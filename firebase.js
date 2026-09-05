@@ -46,6 +46,8 @@ const riverCollection = collection(
     "riverData"
 );
 
+const sensorCollection = collection(db, "sensorData");
+
 
 // ========================================
 // riverData 실시간 구독
@@ -83,6 +85,47 @@ export function subscribeRiverData(callback) {
 
             console.error(
                 "Firestore 데이터 읽기 오류:",
+                error
+            );
+
+        }
+    );
+
+    return unsubscribe;
+}
+
+export function subscribeSensorData(callback) {
+
+    const q = query(sensorCollection);
+
+    const unsubscribe = onSnapshot(
+        q,
+
+        (snapshot) => {
+
+            const dataList = [];
+
+            snapshot.forEach((doc) => {
+
+                dataList.push({
+                    id: doc.id,
+                    ...doc.data()
+                });
+
+            });
+
+            console.log(
+                "Firestore sensorData:",
+                dataList
+            );
+
+            callback(dataList);
+        },
+
+        (error) => {
+
+            console.error(
+                "Firestore sensorData 읽기 오류:",
                 error
             );
 
