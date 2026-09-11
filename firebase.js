@@ -9,9 +9,20 @@ import {
     getFirestore,
     collection,
     onSnapshot,
-    query
+    query,
+    doc,
+    getDoc,
+    setDoc
 }
 from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+
+import {
+    getAuth,
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
 
 // ========================================
@@ -35,6 +46,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 const db = getFirestore(app);
+
+const auth = getAuth(app);
 
 
 // ========================================
@@ -133,4 +146,104 @@ export function subscribeSensorData(callback) {
     );
 
     return unsubscribe;
+}
+
+
+// ========================================
+// 로그인
+// ========================================
+
+export function loginUser(email, password) {
+
+    return signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+    );
+}
+
+
+// ========================================
+// 로그아웃
+// ========================================
+
+export function logoutUser() {
+
+    return signOut(auth);
+}
+
+
+// ========================================
+// 로그인 상태 확인
+// ========================================
+
+export function observeAuth(callback) {
+
+    return onAuthStateChanged(
+        auth,
+        callback
+    );
+}
+
+// ========================================
+// 관리자 권한 확인
+// ========================================
+
+export async function checkAdmin(uid) {
+
+    const adminRef = doc(db, "admins", uid);
+
+    const adminSnap = await getDoc(adminRef);
+
+    return adminSnap.exists();
+}
+
+// ========================================
+// 담당자 배정 저장
+// ========================================
+
+export async function assignManager(zone, manager) {
+
+    const zoneRef =
+        doc(db, "zones", zone);
+
+    await setDoc(
+        zoneRef,
+        {
+            name: `충북대 ${zone}`,
+            manager: manager
+        },
+        {
+            merge: true
+        }
+    );
+}
+
+// ========================================
+// 담당자 배정 정보 불러오기
+// ========================================
+
+export async function getManagerAssignments() {
+
+    const zones = ["A", "B", "C"];
+
+    const assignments = {};
+
+    for (const zone of zones) {
+
+        const zoneRef =
+            doc(db, "zones", zone);
+
+        const zoneSnap =
+            await getDoc(zoneRef);
+
+        if (zoneSnap.exists()) {
+
+            assignments[zone] =
+                zoneSnap.data();
+
+        }
+    }
+
+    return assignments;
 }

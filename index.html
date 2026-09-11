@@ -13,7 +13,35 @@
 
 <body>
 
-<div class="container">
+    <div id="loginPage" class="login-page">
+
+    <div class="login-box">
+
+        <h2>Smart River Login</h2>
+
+        <input
+            type="email"
+            id="loginEmail"
+            placeholder="이메일"
+        >
+
+        <input
+            type="password"
+            id="loginPassword"
+            placeholder="비밀번호"
+        >
+
+        <button id="loginButton">
+            로그인
+        </button>
+
+        <p id="loginMessage"></p>
+
+    </div>
+
+</div>
+
+<div class="container" id="dashboardPage">
 
     <!-- 사이드바 -->
     <aside class="sidebar">
@@ -25,17 +53,16 @@
 
         <nav>
 
-            <a href="#" class="active">🏠 Dashboard</a>
+        <a href="#" class="active" id="dashboardMenu">🏠 Dashboard</a>
 
-            <a href="#">📊 통계</a>
+        <a href="#">⚙ 설정</a>
 
-            <a href="#">📋 최근 기록</a>
+        <a href="#" id="adminMenu">👨‍💼 관리자</a>
 
-            <a href="#">⚙ 설정</a>
-
-            <a href="#" id="adminMenu">👨‍💼 관리자</a>
+        <a href="#" id="logoutButton">🚪 로그아웃</a>
 
         </nav>
+            
 
         <div class="sidebar-footer">
 
@@ -170,73 +197,183 @@
 
     <div class="admin-card">
 
-        <h2>👨‍💼 관리자 페이지</h2>
+        <div class="admin-header">
 
-        <div class="river-list">
-
-            <div class="river-item active-river">
-                충북대 A
-            </div>
-
-            <div class="river-item">
-                충북대 B
-            </div>
-
-            <div class="river-item">
-                충북대 C
+            <div>
+                <h2>👨‍💼 관리자 페이지</h2>
+                <p>관리 구역별 담당자를 배치하고 관리합니다.</p>
             </div>
 
         </div>
 
-        <div class="admin-info">
 
-            <div class="info-box">
+        <div class="manager-table-wrap">
 
-                <h3>현재 오염도</h3>
+            <table class="manager-table">
 
-                <p id="adminPollution">72점</p>
+                <thead>
 
-            </div>
+                    <tr>
+                        <th>관리 구역</th>
+                        <th>현재 담당자</th>
+                        <th>담당자 선택</th>
+                        <th>관리</th>
+                    </tr>
 
-            <div class="info-box">
+                </thead>
 
-                <h3>현재 pH</h3>
 
-                <p id="adminPh">6.8</p>
+                <tbody>
 
-            </div>
+                    <!-- 충북대 A -->
+                    <tr>
 
-            <div class="info-box">
+                        <td>
+                            <strong>충북대 A</strong>
+                        </td>
 
-                <h3>암모니아</h3>
+                        <td id="managerA">
+                            미배정
+                        </td>
 
-                <p id="adminAmmonia">0.2 ppm</p>
+                        <td>
 
-            </div>
+                            <select id="managerSelectA">
 
-            <div class="info-box">
+                                <option value="">
+                                    담당자 선택
+                                </option>
 
-                <h3>측정시간</h3>
+                                <option value="김민영">
+                                    김민영
+                                </option>
 
-                <p id="adminTime">14:30</p>
+                                <option value="담당자2">
+                                    담당자2
+                                </option>
 
-            </div>
+                                <option value="담당자3">
+                                    담당자3
+                                </option>
 
-        </div>
+                            </select>
 
-        <div class="admin-buttons">
+                        </td>
 
-            <button id="refreshAdmin">
+                        <td>
 
-                🔄 데이터 새로고침
+                            <button
+                                class="assign-btn"
+                                data-zone="A"
+                            >
+                                배정
+                            </button>
 
-            </button>
+                        </td>
 
-            <button id="downloadCSV">
+                    </tr>
 
-                📄 CSV 다운로드
 
-            </button>
+                    <!-- 충북대 B -->
+                    <tr>
+
+                        <td>
+                            <strong>충북대 B</strong>
+                        </td>
+
+                        <td id="managerB">
+                            미배정
+                        </td>
+
+                        <td>
+
+                            <select id="managerSelectB">
+
+                                <option value="">
+                                    담당자 선택
+                                </option>
+
+                                <option value="김민영">
+                                    김민영
+                                </option>
+
+                                <option value="담당자2">
+                                    담당자2
+                                </option>
+
+                                <option value="담당자3">
+                                    담당자3
+                                </option>
+
+                            </select>
+
+                        </td>
+
+                        <td>
+
+                            <button
+                                class="assign-btn"
+                                data-zone="B"
+                            >
+                                배정
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+
+                    <!-- 충북대 C -->
+                    <tr>
+
+                        <td>
+                            <strong>충북대 C</strong>
+                        </td>
+
+                        <td id="managerC">
+                            미배정
+                        </td>
+
+                        <td>
+
+                            <select id="managerSelectC">
+
+                                <option value="">
+                                    담당자 선택
+                                </option>
+
+                                <option value="김민영">
+                                    김민영
+                                </option>
+
+                                <option value="담당자2">
+                                    담당자2
+                                </option>
+
+                                <option value="담당자3">
+                                    담당자3
+                                </option>
+
+                            </select>
+
+                        </td>
+
+                        <td>
+
+                            <button
+                                class="assign-btn"
+                                data-zone="C"
+                            >
+                                배정
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
 
         </div>
 

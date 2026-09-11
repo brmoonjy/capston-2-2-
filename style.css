@@ -721,3 +721,202 @@ canvas{
     background:#357bd8;
 
 }
+
+/* ===========================
+   Login
+=========================== */
+
+.login-page{
+
+    width:100%;
+    height:100vh;
+
+    display:flex;
+
+    justify-content:center;
+    align-items:center;
+
+    background:#F7FBFE;
+}
+
+.login-box{
+
+    width:380px;
+
+    background:white;
+
+    padding:40px;
+
+    border-radius:22px;
+
+    box-shadow:var(--shadow);
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:18px;
+}
+
+.login-box h2{
+
+    text-align:center;
+
+    color:var(--primary);
+
+    margin-bottom:10px;
+}
+
+.login-box input{
+
+    padding:14px;
+
+    border:1px solid var(--border);
+
+    border-radius:10px;
+
+    font-size:15px;
+
+    outline:none;
+}
+
+.login-box input:focus{
+
+    border-color:var(--primary);
+}
+
+.login-box button{
+
+    padding:14px;
+
+    border:none;
+
+    border-radius:10px;
+
+    background:var(--primary);
+
+    color:white;
+
+    font-weight:600;
+
+    cursor:pointer;
+}
+
+.login-box button:hover{
+
+    background:#357bd8;
+}
+
+#loginMessage{
+
+    text-align:center;
+
+    color:#EF4444;
+
+    font-size:14px;
+}
+
+/* 로그인 전에는 대시보드 완전히 숨김 */
+#dashboardPage {
+    display: none;
+}
+
+/* 로그인 화면 */
+#loginPage {
+    position: fixed;
+    inset: 0;
+
+    width: 100vw;
+    height: 100vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: #f5f9fc;
+
+    z-index: 9999;
+}
+
+/* 관리자 페이지는 기본적으로 숨김 */
+.admin-section {
+    display: none;
+}
+
+/* ===========================
+   관리자 담당자 배치
+=========================== */
+
+.admin-header {
+    margin-bottom: 25px;
+}
+
+.admin-header h2 {
+    margin-bottom: 6px;
+}
+
+.admin-header p {
+    color: #64748b;
+    font-size: 14px;
+}
+
+
+.manager-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+
+.manager-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+
+.manager-table th,
+.manager-table td {
+    padding: 16px;
+    text-align: center;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+
+.manager-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 14px;
+}
+
+
+.manager-table td {
+    font-size: 15px;
+}
+
+
+.manager-table select {
+    width: 180px;
+    padding: 10px;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+
+    background: white;
+}
+
+
+.assign-btn {
+    padding: 9px 18px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #4a90e2;
+    color: white;
+
+    cursor: pointer;
+}
+
+
+.assign-btn:hover {
+    opacity: 0.85;
+}

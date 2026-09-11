@@ -1,7 +1,13 @@
 // firebase.js에서 실시간 데이터 구독 함수 가져오기
 import {
     subscribeRiverData,
-    subscribeSensorData
+    subscribeSensorData,
+    loginUser,
+    logoutUser,
+    observeAuth,
+    checkAdmin,
+    assignManager,
+    getManagerAssignments
 } from "./firebase.js";
 
 // ========================================
@@ -732,7 +738,7 @@ const latest = {
 console.log("최종 최신 데이터:", latest);
 
 updateCards(latest);
-updateAdminPage(latest);
+//updateAdminPage(latest);
 
 console.log(
     "합쳐진 최신 데이터:",
@@ -741,7 +747,7 @@ console.log(
 
 // 여기 중요
 updateCards(latest);
-updateAdminPage(latest);
+//updateAdminPage(latest);
 
     updateTable(riverData);
 
@@ -926,3 +932,366 @@ subscribeSensorData(dataList => {
         updateDashboard(riverData);
     }
 });
+
+// ========================================
+// 로그인 시스템
+// ========================================
+
+const loginPage =
+    document.getElementById("loginPage");
+
+const dashboardPage =
+    document.getElementById("dashboardPage");
+
+const loginButton =
+    document.getElementById("loginButton");
+
+const logoutButton =
+    document.getElementById("logoutButton");
+
+const loginEmail =
+    document.getElementById("loginEmail");
+
+const loginPassword =
+    document.getElementById("loginPassword");
+
+const loginMessage =
+    document.getElementById("loginMessage");
+
+
+// 로그인 버튼
+if (loginButton) {
+
+    loginButton.addEventListener(
+        "click",
+
+        async () => {
+
+            const email =
+                loginEmail.value.trim();
+
+            const password =
+                loginPassword.value;
+
+            if (!email || !password) {
+
+                loginMessage.textContent =
+                    "이메일과 비밀번호를 입력하세요.";
+
+                return;
+            }
+
+            try {
+
+                await loginUser(
+                    email,
+                    password
+                );
+
+                loginMessage.textContent = "";
+
+            }
+            catch (error) {
+
+                console.error(
+                    "로그인 오류:",
+                    error
+                );
+
+                loginMessage.textContent =
+                    "이메일 또는 비밀번호를 확인하세요.";
+            }
+        }
+    );
+}
+
+
+// 로그아웃 버튼
+if (logoutButton) {
+
+    logoutButton.addEventListener(
+        "click",
+
+        async (event) => {
+
+            event.preventDefault();
+
+            try {
+
+                await logoutUser();
+
+            }
+            catch (error) {
+
+                console.error(
+                    "로그아웃 오류:",
+                    error
+                );
+            }
+        }
+    );
+}
+
+
+// 로그인 상태 확인
+observeAuth(async user => {
+
+    const adminMenu =
+        document.getElementById("adminMenu");
+
+    const adminSection =
+        document.querySelector(".admin-section");
+
+
+    if (user) {
+
+        loginPage.style.display = "none";
+        dashboardPage.style.display = "flex";
+
+        console.log(
+            "로그인 사용자:",
+            user.email
+        );
+
+
+        const isAdmin =
+            await checkAdmin(user.uid);
+
+        console.log("현재 UID:", user.uid);
+        console.log("관리자 여부:", isAdmin);
+
+
+        if (isAdmin) {
+
+            console.log("관리자 계정");
+
+            if (adminMenu) {
+                adminMenu.style.display = "block";
+            }
+
+        } else {
+
+            console.log("일반 사용자");
+
+            if (adminMenu) {
+                adminMenu.style.display = "none";
+            }
+
+            if (adminSection) {
+                adminSection.style.display = "none";
+            }
+        }
+
+    } else {
+
+        dashboardPage.style.display = "none";
+        loginPage.style.display = "flex";
+    }
+});
+
+
+// ========================================
+// 관리자 페이지 전환
+// ========================================
+
+const adminMenu =
+    document.getElementById("adminMenu");
+
+const adminSection =
+    document.querySelector(".admin-section");
+
+const cardsSection =
+    document.querySelector(".cards");
+
+const chartsSection =
+    document.querySelector(".charts");
+
+const tableSection =
+    document.querySelector(".table-section");
+
+
+if (adminMenu) {
+
+    adminMenu.addEventListener("click", (event) => {
+
+        event.preventDefault();
+
+        // 일반 대시보드 숨기기
+        if (cardsSection) {
+            cardsSection.style.display = "none";
+        }
+
+        if (chartsSection) {
+            chartsSection.style.display = "none";
+        }
+
+        if (tableSection) {
+            tableSection.style.display = "none";
+        }
+
+        // 관리자 페이지 표시
+        if (adminSection) {
+            adminSection.style.display = "block";
+        }
+        loadManagerAssignments();
+    });
+}
+
+// ========================================
+// 대시보드 페이지 전환
+// ========================================
+
+const dashboardMenu =
+    document.getElementById("dashboardMenu");
+
+if (dashboardMenu) {
+
+    dashboardMenu.addEventListener("click", (event) => {
+
+        event.preventDefault();
+
+        // 관리자 페이지 숨기기
+        if (adminSection) {
+            adminSection.style.display = "none";
+        }
+
+        // 일반 대시보드 다시 표시
+        if (cardsSection) {
+            cardsSection.style.display = "grid";
+        }
+
+        if (chartsSection) {
+            chartsSection.style.display = "grid";
+        }
+
+        if (tableSection) {
+            tableSection.style.display = "block";
+        }
+    });
+}
+
+// ========================================
+// 담당자 배정
+// ========================================
+
+const assignButtons =
+    document.querySelectorAll(".assign-btn");
+
+
+assignButtons.forEach(button => {
+
+    button.addEventListener("click", async () => {
+
+        const zone =
+            button.dataset.zone;
+
+        const select =
+            document.getElementById(
+                `managerSelect${zone}`
+            );
+
+        const manager =
+            select.value;
+
+
+        if (!manager) {
+
+            alert("담당자를 선택하세요.");
+
+            return;
+        }
+
+
+        try {
+
+            await assignManager(
+                zone,
+                manager
+            );
+
+            const managerText =
+                document.getElementById(
+                    `manager${zone}`
+                );
+
+            if (managerText) {
+                managerText.textContent = manager;
+            }
+
+            alert(
+                `충북대 ${zone} 담당자가 ${manager}(으)로 배정되었습니다.`
+            );
+
+        }
+        catch (error) {
+
+            console.error(
+                "담당자 배정 오류:",
+                error
+            );
+
+            alert("담당자 배정에 실패했습니다.");
+        }
+    });
+});
+
+// ========================================
+// 기존 담당자 배정 불러오기
+// ========================================
+
+async function loadManagerAssignments() {
+
+    try {
+
+        const assignments =
+            await getManagerAssignments();
+
+
+        ["A", "B", "C"].forEach(zone => {
+
+            const data =
+                assignments[zone];
+
+            if (!data) {
+                return;
+            }
+
+
+            const managerText =
+                document.getElementById(
+                    `manager${zone}`
+                );
+
+            const managerSelect =
+                document.getElementById(
+                    `managerSelect${zone}`
+                );
+
+
+            if (managerText) {
+
+                managerText.textContent =
+                    data.manager || "미배정";
+            }
+
+
+            if (
+                managerSelect &&
+                data.manager
+            ) {
+
+                managerSelect.value =
+                    data.manager;
+            }
+
+        });
+
+    }
+    catch (error) {
+
+        console.error(
+            "담당자 정보 불러오기 오류:",
+            error
+        );
+    }
+}
