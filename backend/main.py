@@ -77,9 +77,26 @@ def home():
 # 4. 사진 받기 + YOLO 탐지
 # =========================
 
-@app.post("/detect")
-async def detect(file: UploadFile = File(...)):
+@app.post("/sensor")
+def receive_sensor(data: SensorData):
 
+    # 받은 센서값 출력
+    print("pH:", data.ph)
+    print("암모니아:", data.ammonia)
+
+    # Firestore sensorData 저장
+    db.collection("sensorData").add({
+        "ph": data.ph,
+        "ammonia": data.ammonia,
+        "location": "충북대 A",
+        "timestamp": firestore.SERVER_TIMESTAMP
+    })
+
+    return {
+        "message": "sensor data received",
+        "ph": data.ph,
+        "ammonia": data.ammonia
+    }
     # -------------------------
     # 사진 읽기
     # -------------------------
@@ -157,17 +174,15 @@ async def detect(file: UploadFile = File(...)):
     # -------------------------
 
     db.collection("riverData").add({
-    "paper": paper,
-    "metal": metal,
-    "plastic": plastic,
-    "glass": glass,
-    "other": other,
+    "paper": trash_count["paper"],
+    "metal": trash_count["metal"],
+    "plastic": trash_count["plastic"],
+    "glass": trash_count["glass"],
+    "other": trash_count["other"],
 
-    "ammonia": ammonia_value,
-    "ph": ph_value,
     "location": "충북대 A",
 
-    "total_count": total_count,
+    "total_count": sum(trash_count.values()),
     "trash_score": trash_score,
     "timestamp": firestore.SERVER_TIMESTAMP
 })
