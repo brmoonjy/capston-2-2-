@@ -9,50 +9,31 @@ import firebase_admin
 from firebase_admin import credentials, firestore
 
 
+# =========================
+# 1. FastAPI 서버 생성
+# =========================
+
 app = FastAPI()
+
+
+# =========================
+# 2. 센서 데이터 형식
+# =========================
 
 class SensorData(BaseModel):
     ph: float
     ammonia: float
 
-@app.post("/sensor")
-def receive_sensor(data: SensorData):
-
-    # 받은 센서값 출력
-    print("pH:", data.ph)
-    print("암모니아:", data.ammonia)
-
-    # Firestore 저장
-    db.collection("riverData").add({
-    "paper": paper,
-    "metal": metal,
-    "plastic": plastic,
-    "glass": glass,
-    "other": other,
-
-    "ammonia": ammonia_value,
-    "ph": ph_value,
-    "location": "충북대 A",
-
-    "timestamp": firestore.SERVER_TIMESTAMP
-})
-
-    return {
-        "message": "sensor data received",
-        "ph": data.ph,
-        "ammonia": data.ammonia
-    }
-
 
 # =========================
-# 1. YOLO 모델 연결
+# 3. YOLO 모델 연결
 # =========================
 
 model = YOLO("best.pt")
 
 
 # =========================
-# 2. Firebase 연결
+# 4. Firebase 연결
 # =========================
 
 cred = credentials.Certificate(
@@ -65,16 +46,18 @@ db = firestore.client()
 
 
 # =========================
-# 3. 서버 확인용
+# 5. 서버 확인용
 # =========================
 
 @app.get("/")
 def home():
-    return {"message": "Server is running"}
+    return {
+        "message": "Server is running"
+    }
 
 
 # =========================
-# 4. 사진 받기 + YOLO 탐지
+# 6. 센서 데이터 받기
 # =========================
 
 @app.post("/sensor")
@@ -84,7 +67,7 @@ def receive_sensor(data: SensorData):
     print("pH:", data.ph)
     print("암모니아:", data.ammonia)
 
-    # Firestore sensorData 저장
+    # Firestore sensorData 컬렉션에 저장
     db.collection("sensorData").add({
         "ph": data.ph,
         "ammonia": data.ammonia,
@@ -97,6 +80,15 @@ def receive_sensor(data: SensorData):
         "ph": data.ph,
         "ammonia": data.ammonia
     }
+
+
+# =========================
+# 7. 사진 받기 + YOLO 탐지
+# =========================
+
+@app.post("/detect")
+async def detect(file: UploadFile = File(...)):
+
     # -------------------------
     # 사진 읽기
     # -------------------------
@@ -131,6 +123,10 @@ def receive_sensor(data: SensorData):
     }
 
 
+    # -------------------------
+    # 탐지 결과 개수 세기
+    # -------------------------
+
     for result in results:
 
         if result.boxes is None:
@@ -145,16 +141,17 @@ def receive_sensor(data: SensorData):
             if class_name in trash_count:
                 trash_count[class_name] += 1
 
+
     # -------------------------
     # 클래스별 가중치
     # -------------------------
 
     trash_weight = {
-    "paper": 1,
-    "metal": 4,
-    "plastic": 6,
-    "other": 6,
-    "glass": 10
+        "paper": 1,
+        "metal": 4,
+        "plastic": 6,
+        "other": 6,
+        "glass": 10
     }
 
 
@@ -164,38 +161,45 @@ def receive_sensor(data: SensorData):
     # -------------------------
 
     trash_score = sum(
-    trash_count[class_name] * trash_weight[class_name]
-    for class_name in trash_weight
+        trash_count[class_name] * trash_weight[class_name]
+        for class_name in trash_weight
     )
 
 
     # -------------------------
-    # Firestore 저장
+    # 전체 쓰레기 개수
+    # -------------------------
+
+    total_count = sum(trash_count.values())
+
+
+    # -------------------------
+    # Firestore riverData 저장
     # -------------------------
 
     db.collection("riverData").add({
-    "paper": trash_count["paper"],
-    "metal": trash_count["metal"],
-    "plastic": trash_count["plastic"],
-    "glass": trash_count["glass"],
-    "other": trash_count["other"],
+        "paper": trash_count["paper"],
+        "metal": trash_count["metal"],
+        "plastic": trash_count["plastic"],
+        "glass": trash_count["glass"],
+        "other": trash_count["other"],
 
-    "location": "충북대 A",
+        "location": "충북대 A",
 
-    "total_count": sum(trash_count.values()),
-    "trash_score": trash_score,
-    "timestamp": firestore.SERVER_TIMESTAMP
-})
+        "total_count": total_count,
+        "trash_score": trash_score,
+
+        "timestamp": firestore.SERVER_TIMESTAMP
+    })
+
 
     # -------------------------
     # 결과 반환
     # -------------------------
 
     return {
-    "filename": file.filename,
-    "counts": trash_count,
-    "total_count": sum(trash_count.values()),
-    "trash_score": trash_score
-}
-
-    
+        "filename": file.filename,
+        "counts": trash_count,
+        "total_count": total_count,
+        "trash_score": trash_score
+    }
