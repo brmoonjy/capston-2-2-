@@ -21,6 +21,7 @@ let sensorData = [];
 
 let pollutionChart = null;
 let trashChart = null;
+let sensorManageChart = null;
 
 
 // ========================================
@@ -594,6 +595,365 @@ function updateDetectionManageTable(dataList) {
         });
 }
 
+// ========================================
+// 관리자 - 센서 데이터 관리 테이블
+// ========================================
+
+function updateSensorManageTable(dataList) {
+
+    const tableBody =
+        document.getElementById("sensorManageBody");
+
+    const totalCount =
+        document.getElementById("sensorTotalCount");
+
+    const phAbnormalCount =
+        document.getElementById("phAbnormalCount");
+
+    const nh3AbnormalCount =
+        document.getElementById("nh3AbnormalCount");
+
+
+    if (!tableBody) {
+        return;
+    }
+
+
+    tableBody.innerHTML = "";
+
+
+    // 데이터가 없을 경우
+    if (!dataList || dataList.length === 0) {
+
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="4">
+                    저장된 센서 데이터가 없습니다.
+                </td>
+            </tr>
+        `;
+
+        if (totalCount) {
+            totalCount.textContent = "0건";
+        }
+
+        if (phAbnormalCount) {
+            phAbnormalCount.textContent = "0건";
+        }
+
+        if (nh3AbnormalCount) {
+            nh3AbnormalCount.textContent = "0건";
+        }
+
+        return;
+    }
+
+
+    // ==============================
+    // 이상값 개수 계산
+    // ==============================
+
+    let phAbnormal = 0;
+    let nh3Abnormal = 0;
+
+
+    dataList.forEach(data => {
+
+        const ph =
+            toNumber(data.ph);
+
+        const ammonia =
+            toNumber(data.ammonia);
+
+
+        // pH 이상 기준
+        if (ph < 6.0 || ph > 9.0) {
+            phAbnormal++;
+        }
+
+
+        // NH3 이상 기준
+        if (ammonia >= 1.0) {
+            nh3Abnormal++;
+        }
+    });
+
+
+    // ==============================
+    // 위쪽 요약 카드
+    // ==============================
+
+    if (totalCount) {
+        totalCount.textContent =
+            `${dataList.length}건`;
+    }
+
+    if (phAbnormalCount) {
+        phAbnormalCount.textContent =
+            `${phAbnormal}건`;
+    }
+
+    if (nh3AbnormalCount) {
+        nh3AbnormalCount.textContent =
+            `${nh3Abnormal}건`;
+    }
+
+
+    // ==============================
+    // 센서 기록 테이블
+    // ==============================
+
+    [...dataList]
+        .reverse()
+        .forEach(data => {
+
+            const row =
+                document.createElement("tr");
+
+
+            const ph =
+                data.ph !== undefined
+                    ? toNumber(data.ph)
+                    : "-";
+
+            const ammonia =
+                data.ammonia !== undefined
+                    ? toNumber(data.ammonia)
+                    : "-";
+
+
+            // 이상 여부
+            const phIsAbnormal =
+                ph !== "-" &&
+                (ph < 6.0 || ph > 9.0);
+
+            const nh3IsAbnormal =
+                ammonia !== "-" &&
+                ammonia >= 1.0;
+
+
+            // 상태 문구
+            let statusText = "정상";
+            let statusClass =
+                "sensor-status-normal";
+
+
+            if (phIsAbnormal && nh3IsAbnormal) {
+
+                statusText =
+                    "pH / NH₃ 이상";
+
+                statusClass =
+                    "sensor-status-abnormal";
+
+            } else if (phIsAbnormal) {
+
+                statusText =
+                    "pH 이상";
+
+                statusClass =
+                    "sensor-status-abnormal";
+
+            } else if (nh3IsAbnormal) {
+
+                statusText =
+                    "NH₃ 이상";
+
+                statusClass =
+                    "sensor-status-abnormal";
+            }
+
+
+            row.innerHTML = `
+                <td>${escapeHTML(formatTime(data))}</td>
+
+                <td>
+                    ${escapeHTML(ph)}
+                </td>
+
+                <td>
+                    ${escapeHTML(ammonia)}
+                </td>
+
+                <td>
+                    <span class="${statusClass}">
+                        ${statusText}
+                    </span>
+                </td>
+            `;
+
+
+            tableBody.appendChild(row);
+        });
+}
+
+// ========================================
+// 관리자 - 센서 데이터 기간별 그래프
+// ========================================
+
+function updateSensorManageChart(dataList) {
+
+    const canvas =
+        document.getElementById("sensorManageChart");
+
+    if (!canvas) {
+        return;
+    }
+
+
+    // 기존 그래프 삭제
+    if (sensorManageChart) {
+        sensorManageChart.destroy();
+    }
+
+
+    // 데이터가 없으면 빈 그래프
+    if (!dataList || dataList.length === 0) {
+
+        sensorManageChart =
+            new Chart(canvas, {
+
+                type: "line",
+
+                data: {
+                    labels: [],
+                    datasets: []
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+        return;
+    }
+
+
+    // 시간순 정렬
+    const sortedData =
+        [...dataList].sort(
+            (a, b) =>
+                getTimestamp(a) -
+                getTimestamp(b)
+        );
+
+
+    sensorManageChart =
+        new Chart(canvas, {
+
+            type: "line",
+
+            data: {
+
+                labels:
+                    sortedData.map(data =>
+                        formatTime(data)
+                    ),
+
+                datasets: [
+
+                    // =====================
+                    // pH
+                    // =====================
+                    {
+                        label: "pH",
+
+                        data:
+                            sortedData.map(data =>
+                                toNumber(data.ph)
+                            ),
+
+                        borderColor: "#4A90E2",
+
+                        backgroundColor:
+                            "rgba(74, 144, 226, 0.1)",
+
+                        borderWidth: 2,
+
+                        tension: 0.3,
+
+                        pointRadius: 2,
+
+                        yAxisID: "yPh"
+                    },
+
+
+                    // =====================
+                    // NH3
+                    // =====================
+                    {
+                        label: "NH₃",
+
+                        data:
+                            sortedData.map(data =>
+                                toNumber(data.ammonia)
+                            ),
+
+                        borderColor: "#FF6B6B",
+
+                        backgroundColor:
+                            "rgba(255, 107, 107, 0.1)",
+
+                        borderWidth: 2,
+
+                        tension: 0.3,
+
+                        pointRadius: 2,
+
+                        yAxisID: "yNh3"
+                    }
+                ]
+            },
+
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                interaction: {
+                    mode: "index",
+                    intersect: false
+                },
+
+                scales: {
+
+                    // pH 왼쪽 축
+                    yPh: {
+
+                        type: "linear",
+
+                        position: "left",
+
+                        title: {
+                            display: true,
+                            text: "pH"
+                        }
+                    },
+
+
+                    // NH3 오른쪽 축
+                    yNh3: {
+
+                        type: "linear",
+
+                        position: "right",
+
+                        title: {
+                            display: true,
+                            text: "NH₃"
+                        },
+
+                        grid: {
+                            drawOnChartArea: false
+                        }
+                    }
+                }
+            }
+        });
+}
 
 // ========================================
 // 오염도 변화 그래프
@@ -1225,6 +1585,11 @@ subscribeSensorData(dataList => {
         sensorData
     );
 
+    // 센서 관리 테이블 업데이트
+    updateSensorManageTable(sensorData);
+    // 센서 관리 그래프 업데이트
+    updateSensorManageChart(sensorData);
+
     if (riverData.length > 0) {
         updateDashboard(riverData);
     }
@@ -1364,6 +1729,16 @@ observeAuth(async user => {
             adminMenu.style.display = "none";
         }
 
+        // 탐지 기록 관리 메뉴 숨김
+        if (detectionManageMenu) {
+            detectionManageMenu.style.display = "none";
+        }
+
+        // 센서 데이터 관리 메뉴 숨김
+        if (sensorManageMenu) {
+            sensorManageMenu.style.display = "none";
+        }
+
         // 관리자 페이지 숨김
         if (adminSection) {
             adminSection.style.display = "none";
@@ -1411,6 +1786,14 @@ observeAuth(async user => {
         // 관리자 메뉴 표시
         if (adminMenu) {
             adminMenu.style.display = "block";
+        }
+
+        if (detectionManageMenu) {
+            detectionManageMenu.style.display = "block";
+        }
+
+        if (sensorManageMenu) {
+            sensorManageMenu.style.display = "block";
         }
 
         // 로그아웃 버튼 표시
@@ -1507,6 +1890,11 @@ if (adminMenu) {
             detectionManageSection.style.display = "none";
         }
 
+        // 센서 데이터 관리 화면 숨기기
+        if (sensorManageSection) {
+        sensorManageSection.style.display = "none";
+        }
+
         // 관리자 화면 보이기
         if (adminSection) {
             adminSection.style.display = "block";
@@ -1523,6 +1911,12 @@ const detectionManageMenu =
 
 const detectionManageSection =
     document.querySelector(".detection-manage-section");
+
+const sensorManageMenu =
+    document.getElementById("sensorManageMenu");
+
+const sensorManageSection =
+    document.querySelector(".sensor-manage-section");
 
 
 if (detectionManageMenu) {
@@ -1553,6 +1947,11 @@ if (detectionManageMenu) {
                 adminSection.style.display = "none";
             }
 
+            // 센서 데이터 관리 화면 숨기기
+            if (sensorManageSection) {
+                sensorManageSection.style.display = "none";
+            }
+
 
             // 탐지 기록 관리 표시
             if (detectionManageSection) {
@@ -1565,6 +1964,157 @@ if (detectionManageMenu) {
         }
     );
 }
+
+// ========================================
+// 센서 데이터 관리 페이지 전환
+// ========================================
+
+if (sensorManageMenu) {
+
+    sensorManageMenu.addEventListener("click", (event) => {
+
+        event.preventDefault();
+
+        // 일반 대시보드 숨기기
+        if (cardsSection) {
+            cardsSection.style.display = "none";
+        }
+
+        if (chartsSection) {
+            chartsSection.style.display = "none";
+        }
+
+        if (tableSection) {
+            tableSection.style.display = "none";
+        }
+
+        // 관리자 페이지 숨기기
+        if (adminSection) {
+            adminSection.style.display = "none";
+        }
+
+        // 탐지 기록 관리 숨기기
+        if (detectionManageSection) {
+            detectionManageSection.style.display = "none";
+        }
+
+        // 센서 데이터 관리 표시
+        if (sensorManageSection) {
+            sensorManageSection.style.display = "block";
+        }
+    });
+}
+
+// ========================================
+// 센서 데이터 기간 필터
+// ========================================
+
+const sensorFilterButtons =
+    document.querySelectorAll(".sensor-filter-btn");
+
+sensorFilterButtons.forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        // 선택된 버튼 표시
+        sensorFilterButtons.forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+
+        // 선택 기간
+        const period =
+            button.dataset.period;
+
+        const now =
+            new Date();
+
+        let filteredData = [];
+
+
+        // =====================================
+        // 전체
+        // =====================================
+        if (period === "all") {
+
+            filteredData =
+                [...sensorData];
+        }
+
+
+        // =====================================
+        // 오늘
+        // =====================================
+        else if (period === "today") {
+
+            filteredData =
+                sensorData.filter(data => {
+
+                    const timestamp =
+                        getTimestamp(data);
+
+                    if (!timestamp) {
+                        return false;
+                    }
+
+                    const date =
+                        new Date(timestamp);
+
+                    return (
+                        date.getFullYear() === now.getFullYear() &&
+                        date.getMonth() === now.getMonth() &&
+                        date.getDate() === now.getDate()
+                    );
+                });
+        }
+
+
+        // =====================================
+        // 최근 7일 / 최근 30일
+        // =====================================
+        else {
+
+            const days =
+                Number(period);
+
+            const startTime =
+                now.getTime() -
+                (days * 24 * 60 * 60 * 1000);
+
+            filteredData =
+                sensorData.filter(data => {
+
+                    const timestamp =
+                        getTimestamp(data);
+
+                    return (
+                        timestamp &&
+                        timestamp >= startTime &&
+                        timestamp <= now.getTime()
+                    );
+                });
+        }
+
+
+        console.log(
+            `센서 기간 필터 (${period}):`,
+            filteredData
+        );
+
+
+        // 표 + 요약 카드 업데이트
+        updateSensorManageTable(
+            filteredData
+        );
+        // 기간에 맞게 그래프 업데이트
+        updateSensorManageChart(
+            filteredData
+        );
+
+    });
+});
 
 // ========================================
 // 대시보드 페이지 전환
@@ -1585,6 +2135,11 @@ if (dashboardMenu) {
         // 탐지 기록 관리 화면 숨기기
         if (detectionManageSection) {
             detectionManageSection.style.display = "none";
+        }
+
+        // 센서 데이터 관리 화면 숨기기
+        if (sensorManageSection) {
+        sensorManageSection.style.display = "none";
         }
 
         // 일반 대시보드 보이기

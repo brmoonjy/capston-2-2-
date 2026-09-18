@@ -61,6 +61,8 @@
 
         <a href="#" id="detectionManageMenu">📷 탐지 기록 관리</a>
 
+        <a href="#" id="sensorManageMenu">🧪 센서 데이터 관리</a>
+
         <a href="#" id="logoutButton">🚪 로그아웃</a>
 
         </nav>
@@ -444,6 +446,104 @@
                 </tbody>
 
             </table>
+
+        </div>
+
+    </div>
+
+</section>
+<!-- ========================================
+     센서 데이터 관리 페이지
+======================================== -->
+<section class="sensor-manage-section">
+
+    <div class="admin-card">
+
+        <div class="admin-header">
+            <div>
+                <h2>🧪 센서 데이터 관리</h2>
+                <p>pH 및 NH₃ 측정 기록과 이상값을 확인합니다.</p>
+            </div>
+        </div>
+
+        <!-- 기간 선택 -->
+        <div class="sensor-filter">
+            <button type="button" class="sensor-filter-btn active" data-period="all">
+                전체
+            </button>
+
+            <button type="button" class="sensor-filter-btn" data-period="today">
+                오늘
+            </button>
+
+            <button type="button" class="sensor-filter-btn" data-period="7">
+                최근 7일
+            </button>
+
+            <button type="button" class="sensor-filter-btn" data-period="30">
+                최근 30일
+            </button>
+        </div>
+
+
+        <!-- 이상값 현황 -->
+        <div class="sensor-summary">
+
+            <div class="sensor-summary-card">
+                <span>전체 기록</span>
+                <strong id="sensorTotalCount">0건</strong>
+            </div>
+
+            <div class="sensor-summary-card">
+                <span>pH 이상값</span>
+                <strong id="phAbnormalCount">0건</strong>
+            </div>
+
+            <div class="sensor-summary-card">
+                <span>NH₃ 이상값</span>
+                <strong id="nh3AbnormalCount">0건</strong>
+            </div>
+
+        </div>
+
+
+        <!-- 기간별 그래프 -->
+        <div class="sensor-chart-card">
+
+            <h3>📈 pH / NH₃ 변화</h3>
+
+            <div class="sensor-chart-wrap">
+                <canvas id="sensorManageChart"></canvas>
+            </div>
+
+        </div>
+
+
+        <!-- pH / NH3 기록 조회 -->
+        <div class="sensor-record-section">
+
+            <h3>📋 pH / NH₃ 기록 조회</h3>
+
+            <div class="sensor-table-wrap">
+
+                <table class="sensor-manage-table">
+
+                    <thead>
+                        <tr>
+                            <th>측정 시간</th>
+                            <th>pH</th>
+                            <th>NH₃</th>
+                            <th>상태</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="sensorManageBody">
+                        <!-- sensorData가 여기에 표시됨 -->
+                    </tbody>
+
+                </table>
+
+            </div>
 
         </div>
 
