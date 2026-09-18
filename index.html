@@ -9,6 +9,13 @@
     <link rel="stylesheet" href="style.css">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Leaflet 지도 CSS -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
 </head>
 
 <body>
@@ -55,7 +62,7 @@
 
         <a href="#" class="active" id="dashboardMenu">🏠 Dashboard</a>
 
-        <a href="#" id="settingsMenu">⚙ 설정</a>
+        <a href="#" id="loginMenu">🔑 로그인</a>
 
         <a href="#" id="adminMenu">👨‍💼 관리자</a>
 
@@ -159,9 +166,32 @@
             </div>
 
         </section>
-                <!-- 최근 탐지 기록 -->
-        <section class="table-section">
 
+        <!-- 청주시 하천 오염도 지도 -->
+        <section class="pollution-map-section">
+
+            <div class="map-card">
+
+                <div class="map-header">
+                    <h2>🗺️ 청주시 하천 오염도 현황</h2>
+                    <p>측정 지점별 오염 상태를 지도에서 확인합니다.</p>
+                </div>
+
+                <div id="pollutionMap"></div>
+
+                <div class="map-legend">
+                    <span>🟢 양호</span>
+                    <span>🟠 주의</span>
+                    <span>🔴 심각</span>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- 최근 탐지 기록 -->
+        <section class="table-section">
+            
             <div class="table-card">
 
                 <div class="table-header">
@@ -625,6 +655,9 @@
     </div>
 
 </div>
+
+<!-- Leaflet 지도 JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script type="module" src="script.js"></script>
 

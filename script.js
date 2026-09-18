@@ -18,10 +18,10 @@ import {
 
 let riverData = [];
 let sensorData = [];
-
 let pollutionChart = null;
 let trashChart = null;
 let sensorManageChart = null;
+let pollutionMap = null;
 
 
 // ========================================
@@ -277,6 +277,97 @@ updateCurrentDate();
 
 // 1분마다 날짜와 시간 갱신
 setInterval(updateCurrentDate, 60000);
+
+
+// ========================================
+// 청주시 하천 오염도 지도
+// ========================================
+
+function initializePollutionMap() {
+
+    const mapElement =
+        document.getElementById("pollutionMap");
+
+    if (!mapElement) return;
+
+    // 이미 지도가 만들어졌으면 다시 만들지 않음
+    if (pollutionMap) return;
+
+    // 청주시 중심으로 지도 생성
+    pollutionMap = L.map("pollutionMap").setView(
+        [36.6424, 127.4890],
+        15
+    );
+
+    // OpenStreetMap 지도 연결
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(pollutionMap);
+}
+
+function updatePollutionMap(dataList) {
+
+    if (!pollutionMap) return;
+    if (!dataList || dataList.length === 0) return;
+
+    // 충북대 A 데이터만 찾기
+    const locationData = dataList.filter(
+        data => data.location === "충북대 A"
+    );
+
+    if (locationData.length === 0) return;
+
+    // 가장 최근 탐지 데이터
+    const latestData = [...locationData].sort(
+        (a, b) => getTimestamp(b) - getTimestamp(a)
+    )[0];
+
+    // 현재 프로젝트의 쓰레기 오염 점수 사용
+    const score = toNumber(latestData.trash_score);
+
+    let markerColor = "#22c55e";
+    let statusText = "양호";
+
+    if (score >= 70) {
+        markerColor = "#ef4444";
+        statusText = "심각";
+    } else if (score >= 40) {
+        markerColor = "#f97316";
+        statusText = "주의";
+    }
+
+    // 충북대 A 위치 표시
+    const marker = L.circleMarker(
+        [36.6424, 127.4890],
+        {
+            radius: 14,
+            color: markerColor,
+            fillColor: markerColor,
+            fillOpacity: 0.8,
+            weight: 3
+        }
+    ).addTo(pollutionMap);
+
+    marker.bindPopup(`
+        <strong>충북대 A</strong><br>
+        오염도: ${score}점<br>
+        상태: ${statusText}<br>
+        최근 탐지: ${formatTime(latestData)}
+    `);
+    // 마우스를 올리면 정보창 표시
+    marker.on("mouseover", function () {
+        this.openPopup();
+    });
+
+    // 마우스를 떼면 정보창 닫기
+    marker.on("mouseout", function () {
+        this.closePopup();
+    });
+}
 
 
 // ========================================
@@ -1573,7 +1664,12 @@ if (downloadCSVButton) {
 
 subscribeRiverData(dataList => {
 
-    updateDashboard(dataList);
+    riverData = sortRiverData(dataList);
+
+    updateDashboard(riverData);
+
+    updatePollutionMap(riverData);
+
 });
 
 subscribeSensorData(dataList => {
@@ -1713,11 +1809,22 @@ observeAuth(async user => {
     if (!user) {
 
         console.log("비로그인 일반 사용자");
+        // 로그인 메뉴 표시
+        if (loginMenu) {
+            loginMenu.style.display = "block";
+        }
 
         // 일반 대시보드 표시
         if (dashboardPage) {
             dashboardPage.style.display = "flex";
         }
+
+        // 지도 크기 다시 계산
+        setTimeout(() => {
+            if (pollutionMap) {
+                pollutionMap.invalidateSize();
+            }
+        }, 200);
 
         // 로그인 화면 숨김
         if (loginPage) {
@@ -1759,6 +1866,11 @@ observeAuth(async user => {
 
     console.log("로그인 사용자:", user.email);
 
+    // 로그인 상태에서는 로그인 메뉴 숨김
+    if (loginMenu) {
+        loginMenu.style.display = "none";
+    }
+
     // 로그인 화면 숨기기
     if (loginPage) {
         loginPage.style.display = "none";
@@ -1768,6 +1880,13 @@ observeAuth(async user => {
     if (dashboardPage) {
         dashboardPage.style.display = "flex";
     }
+
+    // 지도 크기 다시 계산
+    setTimeout(() => {
+        if (pollutionMap) {
+            pollutionMap.invalidateSize();
+        }
+    }, 200);
 
     // 관리자 여부 확인
     const isAdmin = await checkAdmin(user.uid);
@@ -1828,12 +1947,11 @@ observeAuth(async user => {
 // 관리자 로그인 화면 열기
 // ========================================
 
-const settingsMenu =
-    document.getElementById("settingsMenu");
+const loginMenu = document.getElementById("loginMenu");
 
-if (settingsMenu) {
+if (loginMenu) {
 
-    settingsMenu.addEventListener("click", (event) => {
+    loginMenu.addEventListener("click", (event) => {
 
         event.preventDefault();
 
@@ -2739,3 +2857,5 @@ document.addEventListener("click", async (event) => {
         deleteButton.textContent = "삭제";
     }
 });
+
+initializePollutionMap();

@@ -1320,3 +1320,59 @@ canvas{
         height: 260px;
     }
 }
+
+
+/* ========================================
+   청주시 하천 오염도 지도
+======================================== */
+
+.pollution-map-section {
+    margin-top: 30px;
+    margin-bottom: 30px;
+}
+
+.map-card {
+    background: white;
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+}
+
+.map-header {
+    margin-bottom: 20px;
+}
+
+.map-header h2 {
+    margin: 0 0 8px 0;
+}
+
+.map-header p {
+    margin: 0;
+    color: #64748b;
+}
+
+#pollutionMap {
+    width: 100%;
+    height: 450px;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.map-legend {
+    display: flex;
+    gap: 20px;
+    margin-top: 18px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+@media (max-width: 800px) {
+    #pollutionMap {
+        height: 350px;
+    }
+
+    .map-legend {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}
