@@ -7,7 +7,9 @@ import {
     observeAuth,
     checkAdmin,
     assignManager,
-    getManagerAssignments
+    getManagerAssignments,
+    updateDetectionRecord,
+    deleteDetectionRecord
 } from "./firebase.js";
 
 // ========================================
@@ -38,11 +40,11 @@ function calculatePollution(data) {
     // 1. 쓰레기 점수
     // =========================
     const trashScore =
-        toNumber(data.paper) * 1 +
-        toNumber(data.metal) * 2 +
-        toNumber(data.plastic) * 4 +
-        toNumber(data.glass) * 4 +
-        toNumber(data.other) * 5;
+    toNumber(data.paper) * 1 +
+    toNumber(data.metal) * 4 +
+    toNumber(data.plastic) * 6 +
+    toNumber(data.glass) * 10 +
+    toNumber(data.other) * 6;
 
 
     // =========================
@@ -206,28 +208,7 @@ function formatTime(data) {
             .toLocaleString("ko-KR");
     }
 
-    function formatTime(data) {
-
-    if (
-        data.timestamp &&
-        typeof data.timestamp.toDate === "function"
-    ) {
-        return data.timestamp
-            .toDate()
-            .toLocaleString("ko-KR");
-    }
-
-    if (
-        data.createdAt &&
-        typeof data.createdAt.toDate === "function"
-    ) {
-        return data.createdAt
-            .toDate()
-            .toLocaleString("ko-KR");
-    }
-
     return data.time ?? "-";
-}
 }
 
 
@@ -484,6 +465,135 @@ function updateTable(dataList) {
             tableBody.appendChild(row);
         });
 }
+
+// ========================================
+// 관리자 - 탐지 기록 관리 테이블
+// ========================================
+
+function updateDetectionManageTable(dataList) {
+
+    const tableBody =
+        document.getElementById("detectionManageBody");
+
+    if (!tableBody) {
+        return;
+    }
+
+    tableBody.innerHTML = "";
+
+
+    // 데이터가 없을 경우
+    if (!dataList || dataList.length === 0) {
+
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="6">
+                    탐지 기록이 없습니다.
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+
+    // 최신 기록부터 표시
+    [...dataList]
+        .reverse()
+        .forEach(data => {
+
+            const row =
+                document.createElement("tr");
+
+
+            // -----------------------------
+            // 이미지
+            // -----------------------------
+
+            const imageHTML =
+                data.imageUrl
+                    ? `
+                        <img
+                            src="${escapeHTML(data.imageUrl)}"
+                            class="detection-image"
+                            alt="탐지 이미지"
+                        >
+                    `
+                    : "이미지 없음";
+
+
+            // -----------------------------
+            // 탐지 결과
+            // -----------------------------
+
+            const resultHTML = `
+                플라스틱: ${toNumber(data.plastic)}<br>
+                금속: ${toNumber(data.metal)}<br>
+                종이: ${toNumber(data.paper)}<br>
+                유리: ${toNumber(data.glass)}<br>
+                기타: ${toNumber(data.other)}
+            `;
+
+
+            // -----------------------------
+            // 오염 점수
+            // -----------------------------
+
+            const score =
+                data.trash_score !== undefined
+                    ? toNumber(data.trash_score)
+                    : calculatePollution(data);
+
+
+            // -----------------------------
+            // 테이블 생성
+            // -----------------------------
+
+            row.innerHTML = `
+
+                <td>
+                    ${imageHTML}
+                </td>
+
+                <td>
+                    ${escapeHTML(formatTime(data))}
+                </td>
+
+                <td>
+                    ${escapeHTML(data.location)}
+                </td>
+
+                <td>
+                    ${resultHTML}
+                </td>
+
+                <td>
+                    ${score}점
+                </td>
+
+                <td>
+
+                    <button
+                        class="edit-detection-btn"
+                        data-id="${escapeHTML(data.id)}"
+                    >
+                        수정
+                    </button>
+
+                    <button
+                        class="delete-detection-btn"
+                        data-id="${escapeHTML(data.id)}"
+                    >
+                        삭제
+                    </button>
+
+                </td>
+            `;
+
+            tableBody.appendChild(row);
+        });
+}
+
 
 // ========================================
 // 오염도 변화 그래프
@@ -873,6 +983,7 @@ function updateDashboard(dataList) {
         return;
     }
 
+
     if (dataList.length === 0) {
 
         showEmptyState();
@@ -880,55 +991,73 @@ function updateDashboard(dataList) {
         return;
     }
 
+
+    // riverData 시간순 정렬
     riverData = sortRiverData(dataList);
-const latestRiver =
-    riverData[riverData.length - 1];
 
-const latestSensor =
-    sensorData.length > 0
-        ? sensorData[sensorData.length - 1]
-        : {};
 
-const latest = {
-    ...latestRiver,
-    ph: latestSensor.ph,
-    ammonia: latestSensor.ammonia,
-    timestamp: latestSensor.timestamp
-};
+    // 가장 최근 카메라 탐지 데이터
+    const latestRiver =
+        riverData[riverData.length - 1];
 
-console.log("최종 최신 데이터:", latest);
 
-updateCards(latest);
-//updateAdminPage(latest);
+    // 가장 최근 센서 데이터
+    const latestSensor =
+        sensorData.length > 0
+            ? sensorData[sensorData.length - 1]
+            : {};
 
-console.log(
-    "합쳐진 최신 데이터:",
-    latest
-);
 
-// 여기 중요
-updateCards(latest);
-//updateAdminPage(latest);
+    // 카메라 데이터 + 센서 데이터 합치기
+    const latest = {
 
+        ...latestRiver,
+
+        ph: latestSensor.ph,
+
+        ammonia: latestSensor.ammonia,
+
+        timestamp:
+            latestSensor.timestamp ??
+            latestRiver.timestamp
+    };
+
+
+    console.log(
+        "최종 최신 데이터:",
+        latest
+    );
+
+
+    // 상단 카드
+    updateCards(latest);
+
+
+    // 최근 탐지 기록
     updateTable(riverData);
 
+
+    // 오염도 그래프
     updatePollutionChart(riverData);
 
+
+    // 쓰레기 종류 그래프
     updateTrashChart(riverData);
+
+
+    // 관리자 탐지 기록
+    updateDetectionManageTable(riverData);
+
+
+    // 관리자 시스템 현황
+    updateAdminStatus();
+
 
     console.log(
         "대시보드 데이터 업데이트 완료:",
         riverData
     );
-
-    updateTable(riverData);
-    updatePollutionChart(riverData);
-    updateTrashChart(riverData);
-
-    // 관리자 현황 업데이트
-    updateAdminStatus();
 }
-
 
 // ========================================
 // 데이터가 없을 때 화면 처리
@@ -1357,14 +1486,10 @@ const chartsSection =
 const tableSection =
     document.querySelector(".table-section");
 
-
 if (adminMenu) {
-
     adminMenu.addEventListener("click", (event) => {
-
         event.preventDefault();
 
-        // 일반 대시보드 숨기기
         if (cardsSection) {
             cardsSection.style.display = "none";
         }
@@ -1377,12 +1502,68 @@ if (adminMenu) {
             tableSection.style.display = "none";
         }
 
-        // 관리자 페이지 표시
+        // 탐지 기록 관리 화면 숨기기
+        if (detectionManageSection) {
+            detectionManageSection.style.display = "none";
+        }
+
+        // 관리자 화면 보이기
         if (adminSection) {
             adminSection.style.display = "block";
         }
-        loadManagerAssignments();
     });
+}
+
+// ========================================
+// 탐지 기록 관리 페이지 전환
+// ========================================
+
+const detectionManageMenu =
+    document.getElementById("detectionManageMenu");
+
+const detectionManageSection =
+    document.querySelector(".detection-manage-section");
+
+
+if (detectionManageMenu) {
+
+    detectionManageMenu.addEventListener(
+        "click",
+        (event) => {
+
+            event.preventDefault();
+
+
+            // 일반 대시보드 숨기기
+            if (cardsSection) {
+                cardsSection.style.display = "none";
+            }
+
+            if (chartsSection) {
+                chartsSection.style.display = "none";
+            }
+
+            if (tableSection) {
+                tableSection.style.display = "none";
+            }
+
+
+            // 관리자 페이지 숨기기
+            if (adminSection) {
+                adminSection.style.display = "none";
+            }
+
+
+            // 탐지 기록 관리 표시
+            if (detectionManageSection) {
+                detectionManageSection.style.display = "block";
+            }
+
+
+            // 현재 데이터로 테이블 업데이트
+            updateDetectionManageTable(riverData);
+        }
+    );
 }
 
 // ========================================
@@ -1393,27 +1574,30 @@ const dashboardMenu =
     document.getElementById("dashboardMenu");
 
 if (dashboardMenu) {
-
     dashboardMenu.addEventListener("click", (event) => {
-
         event.preventDefault();
 
-        // 관리자 페이지 숨기기
+        // 관리자 화면 숨기기
         if (adminSection) {
             adminSection.style.display = "none";
         }
 
-        // 일반 대시보드 다시 표시
+        // 탐지 기록 관리 화면 숨기기
+        if (detectionManageSection) {
+            detectionManageSection.style.display = "none";
+        }
+
+        // 일반 대시보드 보이기
         if (cardsSection) {
-            cardsSection.style.display = "grid";
+            cardsSection.style.display = "";
         }
 
         if (chartsSection) {
-            chartsSection.style.display = "grid";
+            chartsSection.style.display = "";
         }
 
         if (tableSection) {
-            tableSection.style.display = "block";
+            tableSection.style.display = "";
         }
     });
 }
@@ -1543,3 +1727,460 @@ async function loadManagerAssignments() {
         );
     }
 }
+
+// ========================================
+// 탐지 기록 수정 팝업
+// ========================================
+
+const detectionEditModal =
+    document.getElementById("detectionEditModal");
+
+const editDetectionId =
+    document.getElementById("editDetectionId");
+
+const editPlastic =
+    document.getElementById("editPlastic");
+
+const editMetal =
+    document.getElementById("editMetal");
+
+const editPaper =
+    document.getElementById("editPaper");
+
+const editGlass =
+    document.getElementById("editGlass");
+
+const editOther =
+    document.getElementById("editOther");
+
+const editTotalCount =
+    document.getElementById("editTotalCount");
+
+const editTrashScore =
+    document.getElementById("editTrashScore");
+
+const cancelDetectionEdit =
+    document.getElementById("cancelDetectionEdit");
+
+const saveDetectionEdit =
+    document.getElementById("saveDetectionEdit");
+
+
+// ========================================
+// 수정값 계산
+// ========================================
+
+function calculateEditValues() {
+
+    const plastic =
+        Math.max(0, Number(editPlastic.value) || 0);
+
+    const metal =
+        Math.max(0, Number(editMetal.value) || 0);
+
+    const paper =
+        Math.max(0, Number(editPaper.value) || 0);
+
+    const glass =
+        Math.max(0, Number(editGlass.value) || 0);
+
+    const other =
+        Math.max(0, Number(editOther.value) || 0);
+
+
+    // 전체 개수
+    const totalCount =
+        plastic +
+        metal +
+        paper +
+        glass +
+        other;
+
+
+    // 오염 점수
+    const trashScore =
+        (paper * 1) +
+        (metal * 4) +
+        (plastic * 6) +
+        (other * 6) +
+        (glass * 10);
+
+
+    editTotalCount.textContent =
+        totalCount;
+
+    editTrashScore.textContent =
+        trashScore;
+
+
+    return {
+        plastic,
+        metal,
+        paper,
+        glass,
+        other,
+        totalCount,
+        trashScore
+    };
+}
+
+// ========================================
+// 탐지 기록 수정 버튼 클릭
+// ========================================
+
+document.addEventListener("click", (event) => {
+
+    const editButton =
+        event.target.closest(".edit-detection-btn");
+
+    if (!editButton) {
+        return;
+    }
+
+    const id = editButton.dataset.id;
+
+    console.log("수정 버튼 클릭됨");
+    console.log("수정 문서 ID:", id);
+
+    const record =
+        riverData.find(item => item.id === id);
+
+    if (!record) {
+        alert("수정할 탐지 기록을 찾을 수 없습니다.");
+        return;
+    }
+
+    // 클릭하는 시점에 HTML 요소 다시 가져오기
+    const modal =
+        document.getElementById("detectionEditModal");
+
+    const idInput =
+        document.getElementById("editDetectionId");
+
+    const plasticInput =
+        document.getElementById("editPlastic");
+
+    const metalInput =
+        document.getElementById("editMetal");
+
+    const paperInput =
+        document.getElementById("editPaper");
+
+    const glassInput =
+        document.getElementById("editGlass");
+
+    const otherInput =
+        document.getElementById("editOther");
+
+    const totalText =
+        document.getElementById("editTotalCount");
+
+    const scoreText =
+        document.getElementById("editTrashScore");
+
+    if (
+        !modal ||
+        !idInput ||
+        !plasticInput ||
+        !metalInput ||
+        !paperInput ||
+        !glassInput ||
+        !otherInput ||
+        !totalText ||
+        !scoreText
+    ) {
+        alert("수정 팝업 요소를 찾을 수 없습니다.");
+        return;
+    }
+
+    // 기존 데이터 입력
+    idInput.value = record.id;
+
+    plasticInput.value = toNumber(record.plastic);
+    metalInput.value = toNumber(record.metal);
+    paperInput.value = toNumber(record.paper);
+    glassInput.value = toNumber(record.glass);
+    otherInput.value = toNumber(record.other);
+
+    // 총 개수
+    const total =
+        toNumber(record.plastic) +
+        toNumber(record.metal) +
+        toNumber(record.paper) +
+        toNumber(record.glass) +
+        toNumber(record.other);
+
+    // 쓰레기 점수
+    const score =
+        toNumber(record.paper) * 1 +
+        toNumber(record.metal) * 4 +
+        toNumber(record.plastic) * 6 +
+        toNumber(record.other) * 6 +
+        toNumber(record.glass) * 10;
+
+    totalText.textContent = total;
+    scoreText.textContent = score;
+
+    // 팝업 열기
+    modal.style.display = "flex";
+
+    console.log("수정 팝업 열기 성공");
+});
+
+// ========================================
+// 입력값 변경 → 점수 실시간 계산
+// ========================================
+[
+    editPlastic,
+    editMetal,
+    editPaper,
+    editGlass,
+    editOther
+
+].forEach(input => {
+
+    if (input) {
+
+        input.addEventListener(
+            "input",
+            calculateEditValues
+        );
+
+    }
+
+});
+
+// ========================================
+// 취소 버튼
+// ========================================
+
+if (cancelDetectionEdit) {
+
+    cancelDetectionEdit.addEventListener(
+        "click",
+        () => {
+
+            if (detectionEditModal) {
+                detectionEditModal.style.display =
+                    "none";
+            }
+
+        }
+    );
+
+}
+
+
+// ========================================
+// 팝업 바깥 클릭 → 닫기
+// ========================================
+
+if (detectionEditModal) {
+
+    detectionEditModal.addEventListener(
+        "click",
+        (event) => {
+
+            if (event.target === detectionEditModal) {
+
+                detectionEditModal.style.display =
+                    "none";
+
+            }
+        }
+    );
+
+}
+
+
+// ========================================
+// 저장 버튼
+// ========================================
+if (saveDetectionEdit) {
+saveDetectionEdit.addEventListener(
+    "click",
+    async () => {
+
+        const id =
+            editDetectionId.value;
+
+
+        if (!id) {
+
+            alert(
+                "수정할 기록을 찾을 수 없습니다."
+            );
+
+            return;
+        }
+
+
+        // 정수 검사
+        const inputs = [
+            editPlastic,
+            editMetal,
+            editPaper,
+            editGlass,
+            editOther
+        ];
+
+
+        const invalid =
+            inputs.some(input => {
+
+                const value =
+                    Number(input.value);
+
+                return (
+                    input.value.trim() === "" ||
+                    !Number.isInteger(value) ||
+                    value < 0
+                );
+            });
+
+
+        if (invalid) {
+
+            alert(
+                "쓰레기 개수는 0 이상의 정수로 입력해주세요."
+            );
+
+            return;
+        }
+
+
+        const values =
+            calculateEditValues();
+
+
+        try {
+
+            // 중복 클릭 방지
+            saveDetectionEdit.disabled =
+                true;
+
+            saveDetectionEdit.textContent =
+                "저장 중...";
+
+
+            await updateDetectionRecord(
+                id,
+                {
+                    plastic:
+                        values.plastic,
+
+                    metal:
+                        values.metal,
+
+                    paper:
+                        values.paper,
+
+                    glass:
+                        values.glass,
+
+                    other:
+                        values.other,
+
+                    total_count:
+                        values.totalCount,
+
+                    trash_score:
+                        values.trashScore
+                }
+            );
+
+
+            // 팝업 닫기
+            detectionEditModal.style.display =
+                "none";
+
+            alert(
+                "탐지 기록이 수정되었습니다."
+            );
+
+
+        } catch (error) {
+
+            console.error(
+                "탐지 기록 수정 오류:",
+                error
+            );
+
+            alert(
+                "탐지 기록 수정 중 오류가 발생했습니다."
+            );
+
+
+        } finally {
+
+            saveDetectionEdit.disabled =
+                false;
+
+            saveDetectionEdit.textContent =
+                "저장";
+        }
+    }
+);
+}
+
+// ========================================
+// 탐지 기록 삭제
+// ========================================
+
+document.addEventListener("click", async (event) => {
+
+    const deleteButton =
+        event.target.closest(".delete-detection-btn");
+
+    // 삭제 버튼이 아니면 종료
+    if (!deleteButton) {
+        return;
+    }
+
+    const id = deleteButton.dataset.id;
+
+    console.log("삭제 버튼 클릭됨");
+    console.log("삭제할 문서 ID:", id);
+
+    if (!id) {
+        alert("삭제할 문서 ID가 없습니다.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "이 탐지 기록을 정말 삭제하시겠습니까?\n\n삭제한 기록은 복구할 수 없습니다."
+    );
+
+    if (!confirmed) {
+        console.log("삭제 취소");
+        return;
+    }
+
+    try {
+
+        console.log("Firestore 삭제 시작:", id);
+
+        deleteButton.disabled = true;
+        deleteButton.textContent = "삭제 중...";
+
+        await deleteDetectionRecord(id);
+
+        console.log("Firestore 삭제 성공:", id);
+
+        alert("탐지 기록이 삭제되었습니다.");
+
+    } catch (error) {
+
+        console.error("🔥 Firestore 삭제 실패:", error);
+
+        alert(
+            "삭제 실패\n\n" +
+            (error?.code ?? "") +
+            "\n" +
+            (error?.message ?? error)
+        );
+
+        deleteButton.disabled = false;
+        deleteButton.textContent = "삭제";
+    }
+});

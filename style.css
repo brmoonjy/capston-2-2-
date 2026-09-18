@@ -961,3 +961,189 @@ canvas{
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+
+/* ========================================
+   탐지 기록 관리
+======================================== */
+
+.detection-manage-section {
+    display: none;
+}
+
+.detection-table-wrap {
+    margin-top: 20px;
+    overflow-x: auto;
+}
+
+.detection-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.detection-table th,
+.detection-table td {
+    padding: 15px;
+    text-align: center;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.detection-table th {
+    background: #f4f8fc;
+    font-size: 14px;
+}
+
+.detection-image {
+    width: 120px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.edit-detection-btn,
+.delete-detection-btn {
+    border: none;
+    border-radius: 7px;
+    padding: 8px 12px;
+    margin: 3px;
+    cursor: pointer;
+}
+
+.edit-detection-btn {
+    background: #4A90E2;
+    color: white;
+}
+
+.delete-detection-btn {
+    background: #e74c3c;
+    color: white;
+}
+
+/* ========================================
+   탐지 결과 수정 팝업
+======================================== */
+
+.detection-modal {
+    display: none;
+
+    position: fixed;
+    z-index: 9999;
+
+    left: 0;
+    top: 0;
+
+    width: 100%;
+    height: 100%;
+
+    background: rgba(0, 0, 0, 0.45);
+
+    align-items: center;
+    justify-content: center;
+}
+
+
+.detection-modal-content {
+    width: 420px;
+    max-width: calc(100% - 40px);
+
+    background: white;
+
+    padding: 30px;
+
+    border-radius: 18px;
+
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+
+.detection-modal-content h2 {
+    margin-top: 0;
+    margin-bottom: 8px;
+}
+
+
+.modal-description {
+    margin-bottom: 25px;
+    color: #777;
+    font-size: 14px;
+}
+
+
+.detection-edit-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 15px;
+}
+
+
+.detection-edit-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+
+.detection-edit-form input {
+    width: 100%;
+    min-width: 0;
+
+    padding: 10px 12px;
+
+    border: 1px solid #ddd;
+    border-radius: 8px;
+
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+
+.detection-edit-form input:focus {
+    outline: none;
+    border-color: #4A90E2;
+}
+
+
+.edit-summary {
+    display: flex;
+    justify-content: space-between;
+
+    margin-top: 25px;
+    padding: 15px;
+
+    background: #f4f8fc;
+    border-radius: 10px;
+}
+
+
+.detection-modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+
+    margin-top: 25px;
+}
+
+
+.detection-modal-buttons button {
+    border: none;
+    border-radius: 8px;
+
+    padding: 10px 20px;
+
+    cursor: pointer;
+}
+
+
+#cancelDetectionEdit {
+    background: #e9ecef;
+    color: #333;
+}
+
+
+#saveDetectionEdit {
+    background: #4A90E2;
+    color: white;
+}

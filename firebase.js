@@ -12,9 +12,12 @@ import {
     query,
     doc,
     getDoc,
-    setDoc
+    setDoc,
+    updateDoc,
+    deleteDoc
 }
 from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+
 
 import {
     getAuth,
@@ -246,4 +249,34 @@ export async function getManagerAssignments() {
     }
 
     return assignments;
+}
+
+// ========================================
+// 탐지 기록 수정
+// ========================================
+
+export async function updateDetectionRecord(
+    id,
+    updatedData
+) {
+
+    const recordRef =
+        doc(db, "riverData", id);
+
+    await updateDoc(
+        recordRef,
+        updatedData
+    );
+}
+
+// ========================================
+// 탐지 기록 삭제
+// ========================================
+
+export async function deleteDetectionRecord(id) {
+
+    const recordRef =
+        doc(db, "riverData", id);
+
+    await deleteDoc(recordRef);
 }
