@@ -257,6 +257,71 @@
         </div>
 
     </div>
+    <!-- ========================================
+     경고 관리
+======================================== -->
+<div class="admin-card alert-manage-card">
+
+    <div class="admin-header">
+        <div>
+            <h2>⚠️ 경고 관리</h2>
+            <p>하천 오염 및 장비 연결 상태를 확인합니다.</p>
+        </div>
+    </div>
+
+    <div class="alert-list">
+
+        <!-- 오염도 경고 -->
+        <div class="alert-item" id="pollutionAlert">
+            <div class="alert-icon">🌊</div>
+
+            <div class="alert-info">
+                <strong>오염도 기준 초과</strong>
+                <span id="pollutionAlertMessage">
+                    정상
+                </span>
+            </div>
+
+            <span class="alert-status" id="pollutionAlertStatus">
+                정상
+            </span>
+        </div>
+
+        <!-- 카메라 연결 경고 -->
+        <div class="alert-item" id="cameraAlert">
+            <div class="alert-icon">📷</div>
+
+            <div class="alert-info">
+                <strong>카메라 연결 끊김</strong>
+                <span id="cameraAlertMessage">
+                    연결 상태 확인 중
+                </span>
+            </div>
+
+            <span class="alert-status" id="cameraAlertStatus">
+                확인 중
+            </span>
+        </div>
+
+        <!-- 센서 연결 경고 -->
+        <div class="alert-item" id="sensorAlert">
+            <div class="alert-icon">🧪</div>
+
+            <div class="alert-info">
+                <strong>센서 연결 끊김</strong>
+                <span id="sensorAlertMessage">
+                    연결 상태 확인 중
+                </span>
+            </div>
+
+            <span class="alert-status" id="sensorAlertStatus">
+                확인 중
+            </span>
+        </div>
+
+    </div>
+
+</div>
 
 
     <div class="admin-card">

@@ -369,6 +369,184 @@ function updatePollutionMap(dataList) {
     });
 }
 
+// ========================================
+// 오염도 경고 관리
+// ========================================
+function updatePollutionAlert(dataList) {
+
+    const statusElement =
+        document.getElementById("pollutionAlertStatus");
+
+    const messageElement =
+        document.getElementById("pollutionAlertMessage");
+
+    if (!statusElement || !messageElement) return;
+    if (!dataList || dataList.length === 0) return;
+
+    // 가장 최근 탐지 데이터
+    const latestData = [...dataList].sort(
+        (a, b) => getTimestamp(b) - getTimestamp(a)
+    )[0];
+
+    const score = toNumber(latestData.trash_score);
+
+    // 기존 클래스 초기화
+    statusElement.classList.remove(
+        "normal",
+        "warning",
+        "danger"
+    );
+
+    if (score >= 70) {
+
+        statusElement.textContent = "위험";
+        statusElement.classList.add("danger");
+
+        messageElement.textContent =
+            `현재 오염도 ${score}점 - 기준을 초과했습니다.`;
+
+    } else if (score >= 40) {
+
+        statusElement.textContent = "주의";
+        statusElement.classList.add("warning");
+
+        messageElement.textContent =
+            `현재 오염도 ${score}점 - 주의가 필요합니다.`;
+
+    } else {
+
+        statusElement.textContent = "정상";
+        statusElement.classList.add("normal");
+
+        messageElement.textContent =
+            `현재 오염도 ${score}점 - 정상 범위입니다.`;
+    }
+}
+
+// ========================================
+// 카메라 연결 상태 경고
+// 최근 탐지 데이터가 5분 이상 없으면 연결 끊김
+// ========================================
+function updateCameraAlert(dataList) {
+
+    const statusElement =
+        document.getElementById("cameraAlertStatus");
+
+    const messageElement =
+        document.getElementById("cameraAlertMessage");
+
+    if (!statusElement || !messageElement) return;
+
+    statusElement.classList.remove(
+        "normal",
+        "warning",
+        "danger"
+    );
+
+    // 탐지 데이터 자체가 없는 경우
+    if (!dataList || dataList.length === 0) {
+
+        statusElement.textContent = "연결 끊김";
+        statusElement.classList.add("danger");
+
+        messageElement.textContent =
+            "카메라 탐지 데이터가 없습니다.";
+
+        return;
+    }
+
+    // 가장 최근 카메라 탐지 데이터
+    const latestData = [...dataList].sort(
+        (a, b) => getTimestamp(b) - getTimestamp(a)
+    )[0];
+
+    const latestTime = getTimestamp(latestData);
+    const now = Date.now();
+
+    // 마지막 데이터 이후 경과 시간
+    const elapsedMinutes =
+        (now - latestTime) / (1000 * 60);
+
+    // 5분 이상 데이터가 없으면 연결 끊김
+    if (elapsedMinutes >= 5) {
+
+        statusElement.textContent = "연결 끊김";
+        statusElement.classList.add("danger");
+
+        messageElement.textContent =
+            `최근 탐지: ${formatTime(latestData)}`;
+
+    } else {
+
+        statusElement.textContent = "연결";
+        statusElement.classList.add("normal");
+
+        messageElement.textContent =
+            `최근 탐지: ${formatTime(latestData)}`;
+    }
+}
+
+// ========================================
+// 센서 연결 상태 경고
+// 최근 센서 데이터가 5분 이상 없으면 연결 끊김
+// ========================================
+function updateSensorAlert(dataList) {
+
+    const statusElement =
+        document.getElementById("sensorAlertStatus");
+
+    const messageElement =
+        document.getElementById("sensorAlertMessage");
+
+    if (!statusElement || !messageElement) return;
+
+    statusElement.classList.remove(
+        "normal",
+        "warning",
+        "danger"
+    );
+
+    // 센서 데이터가 없는 경우
+    if (!dataList || dataList.length === 0) {
+
+        statusElement.textContent = "연결 끊김";
+        statusElement.classList.add("danger");
+
+        messageElement.textContent =
+            "센서 데이터가 없습니다.";
+
+        return;
+    }
+
+    // 가장 최근 센서 데이터
+    const latestData = [...dataList].sort(
+        (a, b) => getTimestamp(b) - getTimestamp(a)
+    )[0];
+
+    const latestTime = getTimestamp(latestData);
+    const now = Date.now();
+
+    const elapsedMinutes =
+        (now - latestTime) / (1000 * 60);
+
+    // 5분 이상 센서 데이터가 없으면 연결 끊김
+    if (elapsedMinutes >= 5) {
+
+        statusElement.textContent = "연결 끊김";
+        statusElement.classList.add("danger");
+
+        messageElement.textContent =
+            `최근 측정: ${formatTime(latestData)}`;
+
+    } else {
+
+        statusElement.textContent = "연결";
+        statusElement.classList.add("normal");
+
+        messageElement.textContent =
+            `최근 측정: ${formatTime(latestData)}`;
+    }
+}
 
 // ========================================
 // 상태 표시
@@ -1670,6 +1848,12 @@ subscribeRiverData(dataList => {
 
     updatePollutionMap(riverData);
 
+    // 관리자 오염도 경고 업데이트
+    updatePollutionAlert(riverData);
+
+    // 카메라 연결 상태 확인
+    updateCameraAlert(riverData);
+
 });
 
 subscribeSensorData(dataList => {
@@ -1689,6 +1873,8 @@ subscribeSensorData(dataList => {
     if (riverData.length > 0) {
         updateDashboard(riverData);
     }
+    // 센서 연결 상태 확인
+    updateSensorAlert(dataList);
 });
 
 // ========================================
