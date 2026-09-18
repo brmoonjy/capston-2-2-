@@ -696,6 +696,167 @@ const totalOther =
 }
 
 
+function updateAdminStatus() {
+
+    // =========================
+    // 카메라 최근 탐지
+    // =========================
+
+    const cameraStatus =
+        document.getElementById("cameraStatus");
+
+    const cameraLastSeen =
+        document.getElementById("cameraLastSeen");
+
+
+    if (riverData.length > 0) {
+
+        const latestRiver =
+            riverData[riverData.length - 1];
+
+        if (cameraStatus) {
+            cameraStatus.textContent = "연결됨";
+        }
+
+        if (cameraLastSeen) {
+            cameraLastSeen.textContent =
+                `최근 탐지: ${formatTime(latestRiver)}`;
+        }
+
+    } else {
+
+        if (cameraStatus) {
+            cameraStatus.textContent = "데이터 없음";
+        }
+
+        if (cameraLastSeen) {
+            cameraLastSeen.textContent = "-";
+        }
+    }
+
+
+    // =========================
+    // 센서 최근 수신
+    // =========================
+
+    const sensorStatus =
+        document.getElementById("sensorStatus");
+
+    const sensorLastSeen =
+        document.getElementById("sensorLastSeen");
+
+
+    if (sensorData.length > 0) {
+
+        const latestSensor =
+            sensorData[sensorData.length - 1];
+
+        if (sensorStatus) {
+            sensorStatus.textContent = "연결됨";
+        }
+
+        if (sensorLastSeen) {
+            sensorLastSeen.textContent =
+                `최근 수신: ${formatTime(latestSensor)}`;
+        }
+
+    } else {
+
+        if (sensorStatus) {
+            sensorStatus.textContent = "데이터 없음";
+        }
+
+        if (sensorLastSeen) {
+            sensorLastSeen.textContent = "-";
+        }
+    }
+
+
+    // =========================
+    // 오늘 탐지된 쓰레기
+    // =========================
+
+    const today = new Date();
+
+    const todayRiverData =
+        riverData.filter(data => {
+
+            const timestamp =
+                getTimestamp(data);
+
+            if (!timestamp) {
+                return false;
+            }
+
+            const date =
+                new Date(timestamp);
+
+            return (
+                date.getFullYear() === today.getFullYear() &&
+                date.getMonth() === today.getMonth() &&
+                date.getDate() === today.getDate()
+            );
+        });
+
+
+    const todayTrash =
+        todayRiverData.reduce((sum, data) => {
+
+            return sum +
+                toNumber(data.plastic) +
+                toNumber(data.metal) +
+                toNumber(data.paper) +
+                toNumber(data.glass) +
+                toNumber(data.other);
+
+        }, 0);
+
+
+    const todayTrashCount =
+        document.getElementById("todayTrashCount");
+
+    if (todayTrashCount) {
+        todayTrashCount.textContent =
+            `${todayTrash}개`;
+    }
+
+
+    // =========================
+    // 최근 오염도
+    // =========================
+
+    const todayPollution =
+        document.getElementById("todayPollution");
+
+
+    if (
+        todayPollution &&
+        riverData.length > 0
+    ) {
+
+        const latestRiver =
+            riverData[riverData.length - 1];
+
+        const latestSensor =
+            sensorData.length > 0
+                ? sensorData[sensorData.length - 1]
+                : {};
+
+        const merged = {
+            ...latestRiver,
+            ph: latestSensor.ph,
+            ammonia: latestSensor.ammonia
+        };
+
+        const score =
+            calculatePollution(merged);
+
+        todayPollution.textContent =
+            `현재 오염도 ${score}점`;
+    }
+}
+
+
 // ========================================
 // 전체 화면 업데이트
 // ========================================
@@ -759,6 +920,13 @@ updateCards(latest);
         "대시보드 데이터 업데이트 완료:",
         riverData
     );
+
+    updateTable(riverData);
+    updatePollutionChart(riverData);
+    updateTrashChart(riverData);
+
+    // 관리자 현황 업데이트
+    updateAdminStatus();
 }
 
 
@@ -1033,7 +1201,10 @@ if (logoutButton) {
 }
 
 
+// ========================================
 // 로그인 상태 확인
+// ========================================
+
 observeAuth(async user => {
 
     const adminMenu =
@@ -1042,53 +1213,130 @@ observeAuth(async user => {
     const adminSection =
         document.querySelector(".admin-section");
 
+    // =====================================
+    // 1. 로그인하지 않은 일반 사용자
+    // =====================================
+    if (!user) {
 
-    if (user) {
+        console.log("비로그인 일반 사용자");
 
-        loginPage.style.display = "none";
-        dashboardPage.style.display = "flex";
-
-        console.log(
-            "로그인 사용자:",
-            user.email
-        );
-
-
-        const isAdmin =
-            await checkAdmin(user.uid);
-
-        console.log("현재 UID:", user.uid);
-        console.log("관리자 여부:", isAdmin);
-
-
-        if (isAdmin) {
-
-            console.log("관리자 계정");
-
-            if (adminMenu) {
-                adminMenu.style.display = "block";
-            }
-
-        } else {
-
-            console.log("일반 사용자");
-
-            if (adminMenu) {
-                adminMenu.style.display = "none";
-            }
-
-            if (adminSection) {
-                adminSection.style.display = "none";
-            }
+        // 일반 대시보드 표시
+        if (dashboardPage) {
+            dashboardPage.style.display = "flex";
         }
 
-    } else {
+        // 로그인 화면 숨김
+        if (loginPage) {
+            loginPage.style.display = "none";
+        }
 
-        dashboardPage.style.display = "none";
-        loginPage.style.display = "flex";
+        // 관리자 메뉴 숨김
+        if (adminMenu) {
+            adminMenu.style.display = "none";
+        }
+
+        // 관리자 페이지 숨김
+        if (adminSection) {
+            adminSection.style.display = "none";
+        }
+
+        // 로그아웃 버튼 숨김
+        if (logoutButton) {
+            logoutButton.style.display = "none";
+        }
+
+        return;
+    }
+
+
+    // =====================================
+    // 2. 로그인한 사용자
+    // =====================================
+
+    console.log("로그인 사용자:", user.email);
+
+    // 로그인 화면 숨기기
+    if (loginPage) {
+        loginPage.style.display = "none";
+    }
+
+    // 대시보드 표시
+    if (dashboardPage) {
+        dashboardPage.style.display = "flex";
+    }
+
+    // 관리자 여부 확인
+    const isAdmin = await checkAdmin(user.uid);
+
+    console.log("현재 UID:", user.uid);
+    console.log("관리자 여부:", isAdmin);
+
+
+    // =====================================
+    // 3. 관리자
+    // =====================================
+    if (isAdmin) {
+
+        console.log("관리자 계정");
+
+        // 관리자 메뉴 표시
+        if (adminMenu) {
+            adminMenu.style.display = "block";
+        }
+
+        // 로그아웃 버튼 표시
+        if (logoutButton) {
+            logoutButton.style.display = "block";
+        }
+
+    }
+
+    // =====================================
+    // 4. 로그인했지만 관리자가 아님
+    // =====================================
+    else {
+
+        console.log("일반 사용자 계정");
+
+        if (adminMenu) {
+            adminMenu.style.display = "none";
+        }
+
+        if (adminSection) {
+            adminSection.style.display = "none";
+        }
+
+        if (logoutButton) {
+            logoutButton.style.display = "block";
+        }
     }
 });
 
+// ========================================
+// 관리자 로그인 화면 열기
+// ========================================
+
+const settingsMenu =
+    document.getElementById("settingsMenu");
+
+if (settingsMenu) {
+
+    settingsMenu.addEventListener("click", (event) => {
+
+        event.preventDefault();
+
+        // 대시보드 숨기기
+        if (dashboardPage) {
+            dashboardPage.style.display = "none";
+        }
+
+        // 로그인 화면 표시
+        if (loginPage) {
+            loginPage.style.display = "flex";
+        }
+
+    });
+}
 
 // ========================================
 // 관리자 페이지 전환
