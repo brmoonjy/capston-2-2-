@@ -1465,3 +1465,76 @@ canvas{
         white-space: nowrap;
     }
 }
+
+/* ========================================
+   장치 관리
+======================================== */
+
+.device-manage-card {
+    margin-top: 25px;
+    margin-bottom: 25px;
+}
+
+.device-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.device-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.device-table th,
+.device-table td {
+    padding: 16px 18px;
+    text-align: center;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.device-table th {
+    background: #f4f8fc;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.device-table td {
+    font-size: 15px;
+    color: #334155;
+}
+
+.device-table tbody tr:hover {
+    background: #f8fbfe;
+}
+
+/* 장치 연결 상태 */
+.device-status {
+    display: inline-block;
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+
+    background: #e2e8f0;
+    color: #475569;
+}
+
+/* 연결 */
+.device-status.connected {
+    background: #e8f8ee;
+    color: #16a34a;
+}
+
+/* 연결 끊김 */
+.device-status.disconnected {
+    background: #ffe8e8;
+    color: #ef4444;
+}
+
+@media (max-width: 800px) {
+
+    .device-table {
+        min-width: 700px;
+    }
+}

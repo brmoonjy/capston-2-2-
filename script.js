@@ -487,6 +487,77 @@ function updateCameraAlert(dataList) {
 }
 
 // ========================================
+// 카메라 장치 관리 정보 업데이트
+// ========================================
+function updateCameraDevice(dataList) {
+
+    const deviceId =
+        document.getElementById("cameraDeviceId");
+
+    const locationElement =
+        document.getElementById("cameraDeviceLocation");
+
+    const statusElement =
+        document.getElementById("cameraDeviceStatus");
+
+    const lastSeenElement =
+        document.getElementById("cameraDeviceLastSeen");
+
+    if (
+        !deviceId ||
+        !locationElement ||
+        !statusElement ||
+        !lastSeenElement
+    ) return;
+
+    // 관리용 장치 ID
+    deviceId.textContent = "CAM-001";
+
+    statusElement.classList.remove(
+        "connected",
+        "disconnected"
+    );
+
+    // 데이터가 없는 경우
+    if (!dataList || dataList.length === 0) {
+
+        locationElement.textContent = "-";
+        statusElement.textContent = "연결 끊김";
+        statusElement.classList.add("disconnected");
+        lastSeenElement.textContent = "-";
+
+        return;
+    }
+
+    // 가장 최근 데이터
+    const latestData = [...dataList].sort(
+        (a, b) => getTimestamp(b) - getTimestamp(a)
+    )[0];
+
+    locationElement.textContent =
+        latestData.location || "미등록";
+
+    lastSeenElement.textContent =
+        formatTime(latestData);
+
+    const latestTime = getTimestamp(latestData);
+    const elapsedMinutes =
+        (Date.now() - latestTime) / (1000 * 60);
+
+    // 최근 5분 기준
+    if (elapsedMinutes >= 5) {
+
+        statusElement.textContent = "연결 끊김";
+        statusElement.classList.add("disconnected");
+
+    } else {
+
+        statusElement.textContent = "연결";
+        statusElement.classList.add("connected");
+    }
+}
+
+// ========================================
 // 센서 연결 상태 경고
 // 최근 센서 데이터가 5분 이상 없으면 연결 끊김
 // ========================================
@@ -545,6 +616,80 @@ function updateSensorAlert(dataList) {
 
         messageElement.textContent =
             `최근 측정: ${formatTime(latestData)}`;
+    }
+}
+
+// ========================================
+// 센서 장치 관리 정보 업데이트
+// ========================================
+function updateSensorDevice(dataList) {
+
+    const deviceId =
+        document.getElementById("sensorDeviceId");
+
+    const locationElement =
+        document.getElementById("sensorDeviceLocation");
+
+    const statusElement =
+        document.getElementById("sensorDeviceStatus");
+
+    const lastSeenElement =
+        document.getElementById("sensorDeviceLastSeen");
+
+    if (
+        !deviceId ||
+        !locationElement ||
+        !statusElement ||
+        !lastSeenElement
+    ) return;
+
+    // 프로젝트 관리용 센서 ID
+    deviceId.textContent = "SENSOR-001";
+
+    statusElement.classList.remove(
+        "connected",
+        "disconnected"
+    );
+
+    // 센서 데이터가 없는 경우
+    if (!dataList || dataList.length === 0) {
+
+        locationElement.textContent = "-";
+        statusElement.textContent = "연결 끊김";
+        statusElement.classList.add("disconnected");
+        lastSeenElement.textContent = "-";
+
+        return;
+    }
+
+    // 가장 최근 센서 데이터
+    const latestData = [...dataList].sort(
+        (a, b) => getTimestamp(b) - getTimestamp(a)
+    )[0];
+
+    // 설치 위치
+    locationElement.textContent =
+        latestData.location || "미등록";
+
+    // 마지막 데이터 수신 시간
+    lastSeenElement.textContent =
+        formatTime(latestData);
+
+    const latestTime = getTimestamp(latestData);
+
+    const elapsedMinutes =
+        (Date.now() - latestTime) / (1000 * 60);
+
+    // 최근 5분 기준
+    if (elapsedMinutes >= 5) {
+
+        statusElement.textContent = "연결 끊김";
+        statusElement.classList.add("disconnected");
+
+    } else {
+
+        statusElement.textContent = "연결";
+        statusElement.classList.add("connected");
     }
 }
 
@@ -1854,6 +1999,9 @@ subscribeRiverData(dataList => {
     // 카메라 연결 상태 확인
     updateCameraAlert(riverData);
 
+    // 카메라 장치 정보 업데이트
+    updateCameraDevice(riverData);
+
 });
 
 subscribeSensorData(dataList => {
@@ -1875,6 +2023,9 @@ subscribeSensorData(dataList => {
     }
     // 센서 연결 상태 확인
     updateSensorAlert(dataList);
+
+    // 센서 장치 정보 업데이트
+    updateSensorDevice(dataList);
 });
 
 // ========================================
@@ -2173,9 +2324,19 @@ const chartsSection =
 const tableSection =
     document.querySelector(".table-section");
 
+const pollutionMapSection =
+    document.querySelector(".pollution-map-section");
+
 if (adminMenu) {
     adminMenu.addEventListener("click", (event) => {
         event.preventDefault();
+
+        // 메뉴 선택 표시 변경
+        document.querySelectorAll(".sidebar nav a").forEach(menu => {
+            menu.classList.remove("active");
+        });
+
+        adminMenu.classList.add("active");
 
         if (cardsSection) {
             cardsSection.style.display = "none";
@@ -2187,6 +2348,10 @@ if (adminMenu) {
 
         if (tableSection) {
             tableSection.style.display = "none";
+        }
+
+        if (pollutionMapSection) {
+            pollutionMapSection.style.display = "none";
         }
 
         // 탐지 기록 관리 화면 숨기기
@@ -2230,6 +2395,12 @@ if (detectionManageMenu) {
         (event) => {
 
             event.preventDefault();
+            // 메뉴 선택 표시 변경
+            document.querySelectorAll(".sidebar nav a").forEach(menu => {
+                menu.classList.remove("active");
+            });
+
+            detectionManageMenu.classList.add("active");
 
 
             // 일반 대시보드 숨기기
@@ -2243,6 +2414,10 @@ if (detectionManageMenu) {
 
             if (tableSection) {
                 tableSection.style.display = "none";
+            }
+
+            if (pollutionMapSection) {
+                pollutionMapSection.style.display = "none";
             }
 
 
@@ -2279,6 +2454,13 @@ if (sensorManageMenu) {
 
         event.preventDefault();
 
+        // 메뉴 선택 표시 변경
+        document.querySelectorAll(".sidebar nav a").forEach(menu => {
+            menu.classList.remove("active");
+        });
+
+        sensorManageMenu.classList.add("active");
+
         // 일반 대시보드 숨기기
         if (cardsSection) {
             cardsSection.style.display = "none";
@@ -2290,6 +2472,10 @@ if (sensorManageMenu) {
 
         if (tableSection) {
             tableSection.style.display = "none";
+        }
+
+        if (pollutionMapSection) {
+            pollutionMapSection.style.display = "none";
         }
 
         // 관리자 페이지 숨기기
@@ -2430,6 +2616,24 @@ const dashboardMenu =
 if (dashboardMenu) {
     dashboardMenu.addEventListener("click", (event) => {
         event.preventDefault();
+
+        document.querySelectorAll(".sidebar nav a").forEach(menu => {
+            menu.classList.remove("active");    
+        });
+
+        dashboardMenu.classList.add("active");
+
+        // 청주시 하천 오염도 지도 표시
+        if (pollutionMapSection) {
+            pollutionMapSection.style.display = "block";
+        }
+
+        // 숨겨져 있던 지도 크기 다시 계산
+        setTimeout(() => {
+            if (pollutionMap) {
+                pollutionMap.invalidateSize();
+            }
+        }, 200);
 
         // 관리자 화면 숨기기
         if (adminSection) {
