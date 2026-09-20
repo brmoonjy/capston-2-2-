@@ -23,6 +23,18 @@ let trashChart = null;
 let sensorManageChart = null;
 let pollutionMap = null;
 
+// ========================================
+// 페이지네이션
+// ========================================
+
+const ITEMS_PER_PAGE = 10;
+
+let detectionCurrentPage = 1;
+let sensorCurrentPage = 1;
+
+// 센서 기간 필터 적용 후 데이터 보관
+let filteredSensorData = [];
+
 
 // ========================================
 // 숫자 변환
@@ -850,15 +862,13 @@ function updateTable(dataList) {
 
     [...dataList]
         .reverse()
+        .slice(0, 5)
         .forEach(data => {
-
-            // riverData와 시간상 가장 가까운 sensorData 찾기
             const matchedSensor =
                 findClosestSensorData(data);
 
             const mergedData = {
                 ...data,
-
                 ph: matchedSensor?.ph,
                 ammonia: matchedSensor?.ammonia
             };
@@ -872,6 +882,7 @@ function updateTable(dataList) {
                 <td>${toNumber(data.plastic)}</td>
                 <td>${toNumber(data.metal)}</td>
                 <td>${toNumber(data.paper)}</td>
+                <td>${toNumber(data.glass)}</td>
                 <td>${escapeHTML(mergedData.ph)}</td>
                 <td>${escapeHTML(mergedData.ammonia)}</td>
                 <td>${calculatePollution(mergedData)}</td>
@@ -897,8 +908,49 @@ function updateDetectionManageTable(dataList) {
     tableBody.innerHTML = "";
 
 
-    // 데이터가 없을 경우
-    if (!dataList || dataList.length === 0) {
+    // 최신 기록부터 정렬
+    const sortedData =
+        [...dataList].reverse();
+
+
+    // 전체 페이지 수
+    const totalPages =
+        Math.max(
+            1,
+            Math.ceil(
+                sortedData.length / ITEMS_PER_PAGE
+            )
+        );
+
+
+    // 현재 페이지가 범위를 벗어나지 않도록 처리
+    if (detectionCurrentPage > totalPages) {
+        detectionCurrentPage = totalPages;
+    }
+
+    if (detectionCurrentPage < 1) {
+        detectionCurrentPage = 1;
+    }
+
+
+    // 현재 페이지 데이터 범위
+    const startIndex =
+        (detectionCurrentPage - 1)
+        * ITEMS_PER_PAGE;
+
+    const endIndex =
+        startIndex + ITEMS_PER_PAGE;
+
+
+    const pageData =
+        sortedData.slice(
+            startIndex,
+            endIndex
+        );
+
+
+    // 데이터가 없는 경우
+    if (sortedData.length === 0) {
 
         tableBody.innerHTML = `
             <tr>
@@ -908,105 +960,207 @@ function updateDetectionManageTable(dataList) {
             </tr>
         `;
 
+        renderDetectionPagination(1);
+
         return;
     }
 
 
-    // 최신 기록부터 표시
-    [...dataList]
-        .reverse()
-        .forEach(data => {
+    // 현재 페이지의 10개만 출력
+    pageData.forEach(data => {
+        console.log("탐지 이미지 URL:", data.imageUrl);
 
-            const row =
-                document.createElement("tr");
-
-
-            // -----------------------------
-            // 이미지
-            // -----------------------------
-
-            const imageHTML =
-                data.imageUrl
-                    ? `
-                        <img
-                            src="${escapeHTML(data.imageUrl)}"
-                            class="detection-image"
-                            alt="탐지 이미지"
-                        >
-                    `
-                    : "이미지 없음";
+        const row =
+            document.createElement("tr");
 
 
-            // -----------------------------
-            // 탐지 결과
-            // -----------------------------
-
-            const resultHTML = `
-                플라스틱: ${toNumber(data.plastic)}<br>
-                금속: ${toNumber(data.metal)}<br>
-                종이: ${toNumber(data.paper)}<br>
-                유리: ${toNumber(data.glass)}<br>
-                기타: ${toNumber(data.other)}
-            `;
-
-
-            // -----------------------------
-            // 오염 점수
-            // -----------------------------
-
-            const score =
-                data.trash_score !== undefined
-                    ? toNumber(data.trash_score)
-                    : calculatePollution(data);
-
-
-            // -----------------------------
-            // 테이블 생성
-            // -----------------------------
-
-            row.innerHTML = `
-
-                <td>
-                    ${imageHTML}
-                </td>
-
-                <td>
-                    ${escapeHTML(formatTime(data))}
-                </td>
-
-                <td>
-                    ${escapeHTML(data.location)}
-                </td>
-
-                <td>
-                    ${resultHTML}
-                </td>
-
-                <td>
-                    ${score}점
-                </td>
-
-                <td>
-
-                    <button
-                        class="edit-detection-btn"
-                        data-id="${escapeHTML(data.id)}"
+        const imageHTML =
+            data.imageUrl
+                ? `
+                    <img
+                        src="${escapeHTML(data.imageUrl)}"
+                        class="detection-image"
+                        alt="탐지 이미지"
                     >
-                        수정
-                    </button>
+                `
+                : "이미지 없음";
 
-                    <button
-                        class="delete-detection-btn"
-                        data-id="${escapeHTML(data.id)}"
-                    >
-                        삭제
-                    </button>
 
-                </td>
-            `;
+        const resultHTML = `
+            플라스틱: ${toNumber(data.plastic)}<br>
+            금속: ${toNumber(data.metal)}<br>
+            종이: ${toNumber(data.paper)}<br>
+            유리: ${toNumber(data.glass)}<br>
+            기타: ${toNumber(data.other)}
+        `;
 
-            tableBody.appendChild(row);
-        });
+
+        const score =
+            data.trash_score !== undefined
+                ? toNumber(data.trash_score)
+                : calculatePollution(data);
+
+
+        row.innerHTML = `
+
+            <td>
+                ${imageHTML}
+            </td>
+
+            <td>
+                ${escapeHTML(formatTime(data))}
+            </td>
+
+            <td>
+                ${escapeHTML(data.location)}
+            </td>
+
+            <td>
+                ${resultHTML}
+            </td>
+
+            <td>
+                ${score}점
+            </td>
+
+            <td>
+
+                <button
+                    class="edit-detection-btn"
+                    data-id="${escapeHTML(data.id)}"
+                >
+                    수정
+                </button>
+
+                <button
+                    class="delete-detection-btn"
+                    data-id="${escapeHTML(data.id)}"
+                >
+                    삭제
+                </button>
+
+            </td>
+        `;
+
+        tableBody.appendChild(row);
+    });
+
+
+    // 페이지 버튼 생성
+    renderDetectionPagination(
+        totalPages
+    );
+}
+
+function renderDetectionPagination(totalPages) {
+
+    const container =
+        document.getElementById(
+            "detectionPagination"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    container.innerHTML = "";
+
+
+    // 이전 버튼
+    const prevButton =
+        document.createElement("button");
+
+    prevButton.textContent = "이전";
+
+    prevButton.disabled =
+        detectionCurrentPage === 1;
+
+    prevButton.addEventListener(
+        "click",
+        () => {
+
+            if (detectionCurrentPage > 1) {
+
+                detectionCurrentPage--;
+
+                updateDetectionManageTable(
+                    riverData
+                );
+            }
+        }
+    );
+
+    container.appendChild(prevButton);
+
+
+    // 페이지 번호
+    for (
+        let page = 1;
+        page <= totalPages;
+        page++
+    ) {
+
+        const pageButton =
+            document.createElement("button");
+
+        pageButton.textContent = page;
+
+        if (
+            page === detectionCurrentPage
+        ) {
+            pageButton.classList.add(
+                "active"
+            );
+        }
+
+        pageButton.addEventListener(
+            "click",
+            () => {
+
+                detectionCurrentPage =
+                    page;
+
+                updateDetectionManageTable(
+                    riverData
+                );
+            }
+        );
+
+        container.appendChild(
+            pageButton
+        );
+    }
+
+
+    // 다음 버튼
+    const nextButton =
+        document.createElement("button");
+
+    nextButton.textContent = "다음";
+
+    nextButton.disabled =
+        detectionCurrentPage ===
+        totalPages;
+
+    nextButton.addEventListener(
+        "click",
+        () => {
+
+            if (
+                detectionCurrentPage <
+                totalPages
+            ) {
+
+                detectionCurrentPage++;
+
+                updateDetectionManageTable(
+                    riverData
+                );
+            }
+        }
+    );
+
+    container.appendChild(nextButton);
 }
 
 // ========================================
@@ -1114,12 +1268,47 @@ function updateSensorManageTable(dataList) {
 
 
     // ==============================
-    // 센서 기록 테이블
-    // ==============================
+// 센서 기록 페이지네이션
+// ==============================
 
-    [...dataList]
-        .reverse()
-        .forEach(data => {
+const sortedData =
+    [...dataList].reverse();
+
+const totalPages =
+    Math.max(
+        1,
+        Math.ceil(
+            sortedData.length / ITEMS_PER_PAGE
+        )
+    );
+
+if (sensorCurrentPage > totalPages) {
+    sensorCurrentPage = totalPages;
+}
+
+if (sensorCurrentPage < 1) {
+    sensorCurrentPage = 1;
+}
+
+const startIndex =
+    (sensorCurrentPage - 1)
+    * ITEMS_PER_PAGE;
+
+const endIndex =
+    startIndex + ITEMS_PER_PAGE;
+
+const pageData =
+    sortedData.slice(
+        startIndex,
+        endIndex
+    );
+
+
+// ==============================
+// 현재 페이지 센서 기록 출력
+// ==============================
+
+pageData.forEach(data => {
 
             const row =
                 document.createElement("tr");
@@ -1198,7 +1387,124 @@ function updateSensorManageTable(dataList) {
 
 
             tableBody.appendChild(row);
-        });
+    });
+
+    renderSensorPagination(
+        totalPages
+    );
+}
+
+
+function renderSensorPagination(totalPages) {
+
+    const container =
+        document.getElementById(
+            "sensorPagination"
+        );
+
+    if (!container) {
+        return;
+    }
+
+    container.innerHTML = "";
+
+
+    // 이전
+    const prevButton =
+        document.createElement("button");
+
+    prevButton.textContent = "이전";
+
+    prevButton.disabled =
+        sensorCurrentPage === 1;
+
+    prevButton.addEventListener(
+        "click",
+        () => {
+
+            if (sensorCurrentPage > 1) {
+
+                sensorCurrentPage--;
+
+                updateSensorManageTable(
+                    filteredSensorData
+                );
+            }
+        }
+    );
+
+    container.appendChild(prevButton);
+
+
+    // 페이지 번호
+    for (
+        let page = 1;
+        page <= totalPages;
+        page++
+    ) {
+
+        const pageButton =
+            document.createElement("button");
+
+        pageButton.textContent = page;
+
+        if (page === sensorCurrentPage) {
+
+            pageButton.classList.add(
+                "active"
+            );
+        }
+
+
+        pageButton.addEventListener(
+            "click",
+            () => {
+
+                sensorCurrentPage = page;
+
+                updateSensorManageTable(
+                    filteredSensorData
+                );
+            }
+        );
+
+
+        container.appendChild(
+            pageButton
+        );
+    }
+
+
+    // 다음
+    const nextButton =
+        document.createElement("button");
+
+    nextButton.textContent = "다음";
+
+    nextButton.disabled =
+        sensorCurrentPage === totalPages;
+
+
+    nextButton.addEventListener(
+        "click",
+        () => {
+
+            if (
+                sensorCurrentPage <
+                totalPages
+            ) {
+
+                sensorCurrentPage++;
+
+                updateSensorManageTable(
+                    filteredSensorData
+                );
+            }
+        }
+    );
+
+
+    container.appendChild(nextButton);
 }
 
 // ========================================
@@ -1877,7 +2183,7 @@ function showEmptyState() {
     if (tableBody) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="8">
+                <td colspan="9">
                     저장된 측정 데이터가 없습니다.
                 </td>
             </tr>
@@ -2007,6 +2313,7 @@ subscribeRiverData(dataList => {
 subscribeSensorData(dataList => {
 
     sensorData = sortRiverData(dataList);
+    filteredSensorData = [...sensorData];
 
     console.log(
         "센서 데이터 업데이트:",
@@ -2594,13 +2901,18 @@ sensorFilterButtons.forEach(button => {
         );
 
 
-        // 표 + 요약 카드 업데이트
+        sensorCurrentPage = 1;
+
+        filteredSensorData = [
+            ...filteredData
+        ];
+
         updateSensorManageTable(
-            filteredData
+            filteredSensorData
         );
-        // 기간에 맞게 그래프 업데이트
+
         updateSensorManageChart(
-            filteredData
+            filteredSensorData
         );
 
     });
