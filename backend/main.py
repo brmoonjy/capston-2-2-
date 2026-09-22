@@ -13,6 +13,8 @@ from firebase_admin import credentials, firestore
 import os
 from datetime import datetime
 
+import cv2
+
 
 # =========================================================
 # 1. FastAPI 서버 생성
@@ -132,60 +134,66 @@ async def detect(
 
 
     # -----------------------------------------------------
-    # 7-3. 이미지 ID 및 확장자 생성
+    # 7-3. 이미지 ID 생성
     # -----------------------------------------------------
 
     image_id = str(uuid.uuid4())
 
-    extension = "jpg"
-
-    if file.filename and "." in file.filename:
-
-        extension = (
-            file.filename
-            .rsplit(".", 1)[-1]
-            .lower()
-        )
-
-
-    # =====================================================
-    # 7-5. 이미지 로컬 저장
-    # =====================================================
-
-    saved_filename = f"{image_id}.{extension}"
-
-    local_path = os.path.join(
-        "uploads",
-        saved_filename
-    )
-
-    with open(local_path, "wb") as f:
-        f.write(image_bytes)
-
-
-    print(
-    f"이미지 로컬 저장 완료: {local_path}"
-    )
-
-
-   # =====================================================
-    # 7-6. 로컬 이미지 경로
-    # =====================================================
-
-    image_url = (
-    f"http://10.46.115.249:8000"
-    f"/uploads/{saved_filename}"
-    )
-
 
     # -----------------------------------------------------
-    # 7-7. YOLO 탐지
+    # 7-4. YOLO 탐지
     # -----------------------------------------------------
 
     results = model.predict(
         source=image,
         verbose=False
     )
+
+
+    # -----------------------------------------------------
+    # 7-5. YOLO 탐지 결과 이미지 생성
+    # 바운딩 박스 + 클래스명 + 신뢰도 표시
+    # -----------------------------------------------------
+
+    result_image = results[0].plot()
+
+
+    # -----------------------------------------------------
+    # 7-6. YOLO 결과 이미지 로컬 저장
+    # -----------------------------------------------------
+
+    saved_filename = f"{image_id}.jpg"
+
+    local_path = os.path.join(
+        "uploads",
+        saved_filename
+    )
+
+    save_success = cv2.imwrite(
+        local_path,
+        result_image
+    )
+
+    if not save_success:
+        raise RuntimeError(
+            f"YOLO 결과 이미지 저장 실패: {local_path}"
+        )
+
+    print(
+        f"YOLO 결과 이미지 저장 완료: {local_path}"
+    )
+
+
+    # -----------------------------------------------------
+    # 7-7. 브라우저에서 접근할 이미지 URL
+    # -----------------------------------------------------
+
+    image_url = (
+        f"http://10.46.115.249:8000"
+        f"/uploads/{saved_filename}"
+    )
+
+    print("이미지 URL:", image_url)
 
 
     # -----------------------------------------------------
@@ -200,6 +208,7 @@ async def detect(
         "plastic": 0
     }
 
+    
 
     # -----------------------------------------------------
     # 7-9. YOLO 탐지 결과 계산
